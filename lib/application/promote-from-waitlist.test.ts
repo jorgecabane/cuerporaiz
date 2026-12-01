@@ -16,10 +16,12 @@ const mocks = vi.hoisted(() => ({
     countByUserAndStatus: vi.fn(),
     hasTrialReservation: vi.fn(),
     findByUserAndLiveClass: vi.fn(),
+    findForPlanLimits: vi.fn(),
   },
   userPlanRepository: {
     findActiveByUserAndCenter: vi.fn(),
     incrementClassesUsed: vi.fn(),
+    findFreezes: vi.fn(async () => []),
   },
   planRepository: { findById: vi.fn() },
   centerHolidayRepository: { findByCenterIdAndDate: vi.fn() },
@@ -169,6 +171,41 @@ describe("promoteFromWaitlistUseCase — clase", () => {
       expect.objectContaining({ userPlanIdToConsume: "up_1" })
     );
     expect(mocks.userPlanRepository.incrementClassesUsed).not.toHaveBeenCalled();
+  });
+
+  it("W1: el plan con tope mensual alcanzado no sirve para tomar el cupo (PLAN_LIMIT_REACHED)", async () => {
+    mocks.waitlistRepository.findById.mockResolvedValue({
+      id: "wl_1",
+      userId: "u1",
+      status: "NOTIFIED",
+      liveClassId: "lc_1",
+      eventId: null,
+    });
+    mocks.liveClassRepository.findById.mockResolvedValue(futureClass);
+    mocks.userPlanRepository.findActiveByUserAndCenter.mockResolvedValue([
+      {
+        id: "up_1",
+        planId: "p_1",
+        classesTotal: 36,
+        classesUsed: 2,
+        status: "ACTIVE",
+        validFrom: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+        validUntil: null,
+      },
+    ]);
+    mocks.planRepository.findById.mockResolvedValue({
+      id: "p_1",
+      name: "4 Clases (Trimestral)",
+      type: "LIVE",
+      maxReservationsPerMonth: 2,
+    });
+    mocks.reservationRepository.findForPlanLimits.mockResolvedValue([
+      { classStartsAt: new Date(Date.now() - 24 * 60 * 60 * 1000), status: "ATTENDED" },
+      { classStartsAt: new Date(Date.now() + 2 * 60 * 60 * 1000), status: "CONFIRMED" },
+    ]);
+    const r = await promoteFromWaitlistUseCase({ userId: "u1", entryId: "wl_1" });
+    expect(r).toMatchObject({ success: false, code: "PLAN_LIMIT_REACHED" });
+    expect(mocks.waitlistRepository.promoteToClassReservation).not.toHaveBeenCalled();
   });
 
   it("plan ilimitado (classesTotal=null): no consume clase", async () => {

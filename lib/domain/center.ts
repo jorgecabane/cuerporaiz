@@ -1,3 +1,4 @@
+import type { LiveModalityLabel } from "./store-plans";
 /**
  * Entidad de dominio: centro (tenant).
  * Sin referencias a Prisma ni a infraestructura.
@@ -26,6 +27,8 @@ export interface Center {
   showClassRosterToStudents: boolean;
   /** Días antes del vencimiento para avisar "vence pronto" (pantalla y correo) */
   planExpiringNoticeDays: number;
+  /** Cómo se nombran los planes LIVE ante el alumno (Presencial, Online, …). */
+  liveModalityLabel: LiveModalityLabel;
   calendarStartHour: number;
   calendarEndHour: number;
   calendarWeekStartDay: number;

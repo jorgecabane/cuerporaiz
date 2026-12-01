@@ -47,6 +47,7 @@ function makePlan(overrides: Partial<Plan> = {}): Plan {
     maxReservations: null,
     maxReservationsPerDay: null,
     maxReservationsPerWeek: null,
+    maxReservationsPerMonth: null,
     archivedAt: null,
     sortOrder: 0,
     isPopular: false,
@@ -145,6 +146,7 @@ function makeDeps() {
       updatePaymentStatus: vi.fn(),
       freeze: vi.fn(),
       unfreeze: vi.fn(),
+      findFreezes: vi.fn(),
     },
     planRepo: {
       findById: vi.fn(),

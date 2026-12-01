@@ -1,6 +1,12 @@
 import { auth } from "@/auth";
 import { redirect, notFound } from "next/navigation";
-import { planRepository, onDemandCategoryRepository, planCategoryQuotaRepository } from "@/lib/adapters/db";
+import {
+  centerRepository,
+  planRepository,
+  onDemandCategoryRepository,
+  planCategoryQuotaRepository,
+} from "@/lib/adapters/db";
+import { liveModalityLabel } from "@/lib/domain/store-plans";
 import { isAdminRole } from "@/lib/domain/role";
 import { Button } from "@/components/ui/Button";
 import { PlanForm } from "../../PlanForm";
@@ -21,9 +27,10 @@ export default async function PanelPlanesEditarPage({
   const plan = await planRepository.findById(id);
   if (!plan || plan.centerId !== centerId) notFound();
 
-  const [categories, existingQuotas] = await Promise.all([
+  const [categories, existingQuotas, center] = await Promise.all([
     onDemandCategoryRepository.findByCenterId(centerId),
     planCategoryQuotaRepository.findByPlanId(plan.id),
+    centerRepository.findById(plan.centerId),
   ]);
 
   const initialQuotas = existingQuotas.map((q) => ({
@@ -42,6 +49,7 @@ export default async function PanelPlanesEditarPage({
       <div className="rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-md)]">
         <PlanForm
           mode="edit"
+          liveLabel={liveModalityLabel(center?.liveModalityLabel)}
           plan={plan}
           slugError={error === "slug"}
           categories={categories}

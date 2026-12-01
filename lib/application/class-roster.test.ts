@@ -25,6 +25,7 @@ function makeCenter(overrides: Partial<Center> = {}): Center {
     cancelBeforeMinutes: 720,
     maxNoShowsPerMonth: 2,
     planExpiringNoticeDays: 7,
+    liveModalityLabel: "LIVE",
     bookBeforeMinutes: 1440,
     notifyWhenSlotFreed: true,
     instructorCanReserveForStudent: true,

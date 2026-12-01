@@ -2119,3 +2119,113 @@ export async function linkUserPlanToSubscription(userPlanId: string, subscriptio
   if (!prisma) return;
   await prisma.userPlan.update({ where: { id: userPlanId }, data: { subscriptionId } });
 }
+
+/**
+ * Plan LIVE con período y topes (planes trimestrales) + UserPlan activo para un usuario.
+ * Borra antes los UserPlan/reservas previos de ese usuario en el centro para aislar el tope.
+ */
+export async function seedPeriodLimitedPlanForUser(opts: {
+  centerSlug: string;
+  userEmail: string;
+  planName: string;
+  validityPeriod: "MONTHLY" | "QUARTERLY";
+  maxReservations: number | null;
+  maxReservationsPerMonth: number | null;
+}): Promise<{ planId: string; userPlanId: string } | null> {
+  const prisma = await getPrisma();
+  if (!prisma) return null;
+  const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
+  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  if (!center || !user) return null;
+  const previous = await prisma.userPlan.findMany({ where: { userId: user.id, centerId: center.id } });
+  for (const up of previous) {
+    await prisma.reservation.deleteMany({ where: { userPlanId: up.id } });
+    await prisma.userPlan.delete({ where: { id: up.id } });
+  }
+  const plan = await prisma.plan.create({
+    data: {
+      centerId: center.id,
+      name: opts.planName,
+      slug: opts.planName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      type: "LIVE",
+      amountCents: 110000,
+      currency: "CLP",
+      validityPeriod: opts.validityPeriod,
+      billingMode: "ONE_TIME",
+      maxReservations: opts.maxReservations,
+      maxReservationsPerMonth: opts.maxReservationsPerMonth,
+    },
+  });
+  const validFrom = new Date();
+  const validUntil = new Date(validFrom);
+  validUntil.setUTCMonth(validUntil.getUTCMonth() + (opts.validityPeriod === "QUARTERLY" ? 3 : 1));
+  const userPlan = await prisma.userPlan.create({
+    data: {
+      userId: user.id,
+      planId: plan.id,
+      centerId: center.id,
+      status: "ACTIVE",
+      paymentStatus: "PAID",
+      classesTotal: opts.maxReservations,
+      validFrom,
+      validUntil,
+    },
+  });
+  return { planId: plan.id, userPlanId: userPlan.id };
+}
+
+export async function getPlanMaxPerMonth(planId: string): Promise<number | null | undefined> {
+  const prisma = await getPrisma();
+  if (!prisma) return undefined;
+  const plan = await prisma.plan.findUnique({ where: { id: planId } });
+  return plan?.maxReservationsPerMonth;
+}
+
+export async function setCenterLiveModalityLabel(
+  slug: string,
+  label: "PRESENTIAL" | "ONLINE" | "HYBRID" | "LIVE",
+): Promise<void> {
+  const prisma = await getPrisma();
+  if (!prisma) return;
+  await prisma.center.update({ where: { slug }, data: { liveModalityLabel: label } });
+}
+
+/** Plan LIVE suelto en la tienda (sin UserPlan), para probar el switch y "Sin compromiso". */
+export async function createStorePlan(opts: {
+  centerSlug: string;
+  name: string;
+  validityPeriod: "MONTHLY" | "QUARTERLY" | null;
+  maxReservations: number | null;
+}): Promise<string | null> {
+  const prisma = await getPrisma();
+  if (!prisma) return null;
+  const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
+  if (!center) return null;
+  const plan = await prisma.plan.create({
+    data: {
+      centerId: center.id,
+      name: opts.name,
+      slug: opts.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      type: "LIVE",
+      amountCents: 40000,
+      currency: "CLP",
+      validityPeriod: opts.validityPeriod,
+      validityDays: opts.validityPeriod ? null : 30,
+      billingMode: "ONE_TIME",
+      maxReservations: opts.maxReservations,
+    },
+  });
+  return plan.id;
+}
+
+export async function getUserPlanFreezes(
+  userPlanId: string,
+): Promise<{ frozenAt: Date; unfrozenAt: Date | null }[] | null> {
+  const prisma = await getPrisma();
+  if (!prisma) return null;
+  return prisma.userPlanFreeze.findMany({
+    where: { userPlanId },
+    select: { frozenAt: true, unfrozenAt: true },
+    orderBy: { frozenAt: "asc" },
+  });
+}

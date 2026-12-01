@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ComprarPlanButton } from "@/app/planes/ComprarPlanButton";
 import SuscribirmeButton from "@/app/planes/SuscribirmeButton";
 import { formatMoney } from "@/lib/domain/money";
+import { groupStorePlans, PERIOD_LABELS, PERIOD_VALIDITY } from "@/lib/domain/store-plans";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
@@ -21,6 +22,7 @@ export type SerializedPlan = {
   maxReservations: number | null;
   maxReservationsPerDay: number | null;
   maxReservationsPerWeek: number | null;
+  maxReservationsPerMonth: number | null;
   isPopular: boolean;
   /** Packs de biblioteca: qué incluye (ej. "3 clases de Yoga + 1 clase de Meditaciones"). */
   packContents: string | null;
@@ -28,11 +30,11 @@ export type SerializedPlan = {
 
 /* ─── Constants ──────────────────────────────────────────────────────────── */
 
-const TYPE_LABELS: Record<SerializedPlan["type"], string> = {
-  LIVE: "En vivo",
-  ON_DEMAND: "Biblioteca virtual",
-  MEMBERSHIP_ON_DEMAND: "Membresía",
-};
+type TypeLabels = Record<SerializedPlan["type"], string>;
+
+function typeLabels(liveLabel: string): TypeLabels {
+  return { LIVE: liveLabel, ON_DEMAND: "Biblioteca virtual", MEMBERSHIP_ON_DEMAND: "Membresía" };
+}
 
 const TYPE_ORDER: SerializedPlan["type"][] = ["LIVE", "ON_DEMAND", "MEMBERSHIP_ON_DEMAND"];
 
@@ -48,10 +50,12 @@ function recurringPrice(plan: SerializedPlan): number {
 
 function FilterChips({
   types,
+  labels,
   activeTypes,
   onToggle,
 }: {
   types: SerializedPlan["type"][];
+  labels: TypeLabels;
   activeTypes: Set<SerializedPlan["type"]>;
   onToggle: (type: SerializedPlan["type"]) => void;
 }) {
@@ -71,7 +75,7 @@ function FilterChips({
                 : "bg-[var(--color-surface)] text-[var(--color-text-muted)] border border-[var(--color-border)] hover:border-[var(--color-primary)] hover:text-[var(--color-text)]"
             }`}
           >
-            {TYPE_LABELS[type]}
+            {labels[type]}
           </button>
         );
       })}
@@ -90,9 +94,12 @@ function planFeatures(plan: SerializedPlan, showMonthly: boolean): string[] {
     features.push(plan.maxReservations != null ? `Máx. ${plan.maxReservations} clases` : "Clases ilimitadas");
     if (plan.maxReservationsPerDay != null) features.push(`Máx. ${plan.maxReservationsPerDay} por día`);
     if (plan.maxReservationsPerWeek != null) features.push(`Máx. ${plan.maxReservationsPerWeek} por semana`);
+    if (plan.maxReservationsPerMonth != null) features.push(`Máx. ${plan.maxReservationsPerMonth} por mes`);
   }
   if (showMonthly) {
     features.push("Se renueva automáticamente");
+  } else if (!isLibrary && plan.validityPeriod != null && PERIOD_VALIDITY[plan.validityPeriod]) {
+    features.push(PERIOD_VALIDITY[plan.validityPeriod]);
   } else if (plan.validityDays != null) {
     features.push(`Válido ${plan.validityDays} días`);
   } else if (isLibrary && plan.validityPeriod == null) {
@@ -103,10 +110,12 @@ function planFeatures(plan: SerializedPlan, showMonthly: boolean): string[] {
 
 function PlanCard({
   plan,
+  typeLabel,
   isPopular,
   highlighted,
 }: {
   plan: SerializedPlan;
+  typeLabel: string;
   isPopular: boolean;
   highlighted: boolean;
 }) {
@@ -142,7 +151,7 @@ function PlanCard({
       {/* Badges */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-[var(--color-primary)] px-2.5 py-0.5 text-[11px] font-medium text-white uppercase tracking-wide">
-          {TYPE_LABELS[plan.type]}
+          {typeLabel}
         </span>
         {isPopular && (
           <span className="rounded-full bg-[var(--color-secondary)] px-2.5 py-0.5 text-[11px] font-semibold text-white uppercase tracking-wide">
@@ -231,15 +240,54 @@ function PlanCard({
   );
 }
 
+/* ─── Period Switch ─────────────────────────────────────────────────────── */
+
+function PeriodSwitch({
+  periods,
+  active,
+  onChange,
+}: {
+  periods: string[];
+  active: string;
+  onChange: (period: string) => void;
+}) {
+  return (
+    <div
+      className="inline-flex rounded-[var(--radius-md)] bg-[var(--color-tertiary)] p-1 mb-6"
+      role="group"
+      aria-label="Duración del plan"
+    >
+      {periods.map((period) => (
+        <button
+          key={period}
+          type="button"
+          aria-pressed={period === active}
+          onClick={() => onChange(period)}
+          className={`rounded-[var(--radius-sm)] px-4 py-2 text-sm font-medium transition-[color,background-color] duration-150 ${
+            period === active
+              ? "bg-[var(--color-surface)] text-[var(--color-primary)] shadow-[var(--shadow-sm)]"
+              : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+          }`}
+        >
+          {PERIOD_LABELS[period] ?? period}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ─── Main Component ─────────────────────────────────────────────────────── */
 
 export function TiendaPlans({
   plans,
+  liveLabel,
   highlightPlanId = null,
 }: {
   plans: SerializedPlan[];
+  liveLabel: string;
   highlightPlanId?: string | null;
 }) {
+  const labels = typeLabels(liveLabel);
   const highlightedPlan = plans.find((p) => p.id === highlightPlanId) ?? null;
   // Determine which types exist
   const availableTypes = TYPE_ORDER.filter((type) =>
@@ -265,11 +313,24 @@ export function TiendaPlans({
     });
   };
 
-  // Filter plans by active types
-  const filteredPlans = plans.filter((p) => activeTypes.has(p.type));
+  // Filter plans by active types, then split by period + "Sin compromiso" (1 clase)
+  const groups = groupStorePlans(plans.filter((p) => activeTypes.has(p.type)));
+  const [period, setPeriod] = useState<string | null>(() => highlightedPlan?.validityPeriod ?? null);
+  const activePeriod = period && groups.periods.includes(period) ? period : (groups.periods[0] ?? "");
+  const gridPlans = groups.forPeriod(activePeriod);
 
   // Popular plan: configurado manualmente por el admin en PlanForm.
   const popularPlanId = plans.find((p) => p.isPopular)?.id ?? null;
+
+  const renderCard = (plan: SerializedPlan) => (
+    <PlanCard
+      key={plan.id}
+      plan={plan}
+      typeLabel={labels[plan.type]}
+      isPopular={plan.id === popularPlanId}
+      highlighted={plan.id === highlightPlanId}
+    />
+  );
 
   return (
     <>
@@ -277,22 +338,30 @@ export function TiendaPlans({
       {availableTypes.length > 1 && (
         <FilterChips
           types={availableTypes}
+          labels={labels}
           activeTypes={activeTypes}
           onToggle={toggleType}
         />
       )}
 
+      {groups.periods.length > 1 && (
+        <PeriodSwitch periods={groups.periods} active={activePeriod} onChange={setPeriod} />
+      )}
+
       {/* Plan cards grid */}
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {filteredPlans.map((plan) => (
-          <PlanCard
-            key={plan.id}
-            plan={plan}
-            isPopular={plan.id === popularPlanId}
-            highlighted={plan.id === highlightPlanId}
-          />
-        ))}
-      </ul>
+      {gridPlans.length > 0 && <ul className="grid gap-4 sm:grid-cols-2">{gridPlans.map(renderCard)}</ul>}
+
+      {groups.single.length > 0 && (
+        <section aria-labelledby="sin-compromiso-heading" className="mt-10">
+          <h3
+            id="sin-compromiso-heading"
+            className="font-display text-lg font-semibold text-[var(--color-primary)] mb-4"
+          >
+            Sin compromiso
+          </h3>
+          <ul className="grid gap-4 sm:grid-cols-2">{groups.single.map(renderCard)}</ul>
+        </section>
+      )}
     </>
   );
 }

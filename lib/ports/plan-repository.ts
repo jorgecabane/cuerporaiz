@@ -23,6 +23,7 @@ export interface Plan {
   maxReservations: number | null;       // null = ilimitado en el período
   maxReservationsPerDay: number | null;
   maxReservationsPerWeek: number | null;
+  maxReservationsPerMonth: number | null;
   /** Si no es null, el plan está archivado y no se muestra en la tienda. */
   archivedAt: Date | null;
   /** Orden manual (ascendente) para la tienda pública. */
@@ -45,6 +46,7 @@ export interface PlanCreateInput {
   maxReservations?: number | null;
   maxReservationsPerDay?: number | null;
   maxReservationsPerWeek?: number | null;
+  maxReservationsPerMonth?: number | null;
   sortOrder?: number;
   isPopular?: boolean;
 }
@@ -63,6 +65,7 @@ export interface PlanUpdateInput {
   maxReservations?: number | null;
   maxReservationsPerDay?: number | null;
   maxReservationsPerWeek?: number | null;
+  maxReservationsPerMonth?: number | null;
   sortOrder?: number;
   isPopular?: boolean;
 }

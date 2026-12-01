@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/adapters/db";
+import { groupStorePlans } from "@/lib/domain/store-plans";
 import type { Plan } from "@/lib/ports/plan-repository";
 import { summarizeScheduleByDiscipline } from "@/lib/domain/class-schedule-summary";
 
@@ -40,8 +41,11 @@ export async function loadWeekSchedule(centerId: string, timeZone: string) {
 
 /** Planes presenciales para el sidebar del calendario. */
 export function toLivePlans(plans: Plan[]) {
-  return plans
-    .filter((p) => p.type === "LIVE")
+  const live = plans.filter((p) => p.type === "LIVE");
+  // Con mensuales y trimestrales, la barra lateral muestra solo el período más corto.
+  const shortest = groupStorePlans(live).periods[0];
+  return live
+    .filter((p) => !shortest || p.validityPeriod == null || p.validityPeriod === shortest)
     .slice(0, MAX_SIDEBAR_PLANS)
     .map((p) => ({
       name: p.name,

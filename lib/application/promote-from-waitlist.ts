@@ -19,12 +19,12 @@ import {
   eventRepository,
   reservationRepository,
   userPlanRepository,
-  planRepository,
   centerHolidayRepository,
   waitlistRepository,
 } from "@/lib/adapters/db";
 import { canPromoteWaitlistEntry, EVENT_HOLD_MINUTES } from "@/lib/domain/waitlist";
-import { isUserPlanUsable } from "@/lib/domain/user-plan";
+import { DEFAULT_TIMEZONE } from "@/lib/datetime/center-timezone";
+import { cappedPlanMessage, findUsableLivePlans } from "./usable-live-plans";
 
 export interface PromoteFromWaitlistInput {
   userId: string;
@@ -58,6 +58,7 @@ type PromoteErrorCode =
   | "NO_SHOW_LIMIT"
   | "NO_ACTIVE_PLAN"
   | "PLAN_NOT_VALID"
+  | "PLAN_LIMIT_REACHED"
   | "SPOT_TAKEN";
 
 export async function promoteFromWaitlistUseCase(
@@ -159,11 +160,12 @@ async function promoteClass(params: {
     params.userId,
     liveClass.centerId
   );
-  const livePlans = [];
-  for (const up of activePlans) {
-    if (!isUserPlanUsable(up)) continue;
-    const plan = await planRepository.findById(up.planId);
-    if (plan?.type === "LIVE") livePlans.push(up);
+  const timeZone = center.timezone ?? DEFAULT_TIMEZONE;
+  const { usable: livePlans, capped } = await findUsableLivePlans(activePlans, liveClass.startsAt, timeZone);
+  const cappedPick =
+    capped.find((c) => c.userPlan.id === params.userPlanId) ?? (livePlans.length === 0 ? capped[0] : undefined);
+  if (cappedPick) {
+    return { success: false, code: "PLAN_LIMIT_REACHED", message: cappedPlanMessage(cappedPick, timeZone) };
   }
   if (livePlans.length === 0) {
     return { success: false, code: "NO_ACTIVE_PLAN", message: "No tienes un plan activo" };

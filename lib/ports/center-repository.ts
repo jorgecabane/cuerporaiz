@@ -1,4 +1,5 @@
 import type { Center } from "@/lib/domain";
+import type { LiveModalityLabel } from "@/lib/domain/store-plans";
 
 export interface CenterPoliciesUpdate {
   cancelBeforeMinutes?: number;
@@ -9,6 +10,7 @@ export interface CenterPoliciesUpdate {
   allowTrialClassPerPerson?: boolean;
   showClassRosterToStudents?: boolean;
   planExpiringNoticeDays?: number;
+  liveModalityLabel?: LiveModalityLabel;
   calendarStartHour?: number;
   calendarEndHour?: number;
   calendarWeekStartDay?: number;

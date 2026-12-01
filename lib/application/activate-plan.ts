@@ -3,7 +3,8 @@
  * Calcula vigencia según el tipo de plan (por días o por período).
  */
 import { planRepository, userPlanRepository, userRepository, centerRepository } from "@/lib/adapters/db";
-import type { Plan, ValidityPeriod } from "@/lib/ports/plan-repository";
+import type { Plan } from "@/lib/ports/plan-repository";
+import { addValidityPeriod } from "@/lib/domain/plan-limits";
 import type { UserPlan } from "@/lib/domain/user-plan";
 import { sendEmailSafe } from "./send-email";
 import { buildPurchaseConfirmationEmail } from "@/lib/email";
@@ -23,31 +24,9 @@ export function computeValidUntil(
     return until;
   }
   if (plan.validityPeriod != null) {
-    return addPeriod(from, plan.validityPeriod);
+    return addValidityPeriod(from, plan.validityPeriod);
   }
   return null;
-}
-
-function addPeriod(from: Date, period: ValidityPeriod): Date {
-  const d = new Date(from);
-  switch (period) {
-    case "MONTHLY":
-      d.setMonth(d.getMonth() + 1);
-      break;
-    case "QUARTERLY":
-      d.setMonth(d.getMonth() + 3);
-      break;
-    case "QUADRIMESTRAL":
-      d.setMonth(d.getMonth() + 4);
-      break;
-    case "SEMESTER":
-      d.setMonth(d.getMonth() + 6);
-      break;
-    case "ANNUAL":
-      d.setFullYear(d.getFullYear() + 1);
-      break;
-  }
-  return d;
 }
 
 export interface ActivatePlanResult {

@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { planRepository } from "@/lib/adapters/db";
+import { centerRepository, planRepository } from "@/lib/adapters/db";
+import { liveModalityLabel } from "@/lib/domain/store-plans";
 import { isAdminRole } from "@/lib/domain/role";
 import { Button } from "@/components/ui/Button";
 import { PlanesSortableList } from "./PlanesSortableList";
@@ -12,7 +13,10 @@ export default async function PanelPlanesPage() {
   if (!session?.user) redirect("/auth/login?callbackUrl=/panel/planes");
   if (!isAdminRole(session.user.role)) redirect("/panel");
   const centerId = session.user.centerId as string;
-  const all = await planRepository.findManyByCenterId(centerId, { includeArchived: true });
+  const [all, center] = await Promise.all([
+    planRepository.findManyByCenterId(centerId, { includeArchived: true }),
+    centerRepository.findById(centerId),
+  ]);
   const active = all.filter((p) => p.archivedAt == null);
   const archived = all.filter((p) => p.archivedAt != null);
 
@@ -54,7 +58,7 @@ export default async function PanelPlanesPage() {
           </p>
         </div>
       ) : (
-        <PlanesSortableList initialPlans={activeRows} />
+        <PlanesSortableList initialPlans={activeRows} liveLabel={liveModalityLabel(center?.liveModalityLabel)} />
       )}
 
       <ArchivedPlansList plans={archivedRows} />

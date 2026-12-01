@@ -1,4 +1,5 @@
 import type { ICenterRepository, CenterPoliciesUpdate } from "@/lib/ports";
+import type { LiveModalityLabel } from "@/lib/domain/store-plans";
 import type { Center } from "@/lib/domain";
 import { prisma } from "./prisma";
 function toDomainCenter(c: {
@@ -15,6 +16,7 @@ function toDomainCenter(c: {
   allowTrialClassPerPerson: boolean;
   showClassRosterToStudents: boolean;
   planExpiringNoticeDays: number;
+  liveModalityLabel: LiveModalityLabel;
   calendarStartHour: number;
   calendarEndHour: number;
   calendarWeekStartDay: number;
@@ -47,6 +49,7 @@ function toDomainCenter(c: {
     allowTrialClassPerPerson: c.allowTrialClassPerPerson,
     showClassRosterToStudents: c.showClassRosterToStudents,
     planExpiringNoticeDays: c.planExpiringNoticeDays,
+    liveModalityLabel: c.liveModalityLabel,
     calendarStartHour: c.calendarStartHour,
     calendarEndHour: c.calendarEndHour,
     calendarWeekStartDay: c.calendarWeekStartDay,
@@ -93,6 +96,7 @@ export const centerRepository: ICenterRepository = {
     if (data.allowTrialClassPerPerson !== undefined) payload.allowTrialClassPerPerson = data.allowTrialClassPerPerson;
     if (data.showClassRosterToStudents !== undefined) payload.showClassRosterToStudents = data.showClassRosterToStudents;
     if (data.planExpiringNoticeDays !== undefined) payload.planExpiringNoticeDays = data.planExpiringNoticeDays;
+    if (data.liveModalityLabel !== undefined) payload.liveModalityLabel = data.liveModalityLabel;
     if (data.calendarStartHour !== undefined) payload.calendarStartHour = data.calendarStartHour;
     if (data.calendarEndHour !== undefined) payload.calendarEndHour = data.calendarEndHour;
     if (data.calendarWeekStartDay !== undefined) payload.calendarWeekStartDay = data.calendarWeekStartDay;

@@ -73,6 +73,14 @@ export const reservationRepository: IReservationRepository = {
     });
   },
 
+  async findForPlanLimits(userPlanId: string) {
+    const rows = await prisma.reservation.findMany({
+      where: { userPlanId },
+      select: { status: true, liveClass: { select: { startsAt: true } } },
+    });
+    return rows.map((r) => ({ classStartsAt: r.liveClass.startsAt, status: r.status }));
+  },
+
   async hasTrialReservation(userId: string, centerId: string) {
     // "Ya usó su trial" = tiene alguna reserva con isTrial=true en el centro,
     // en cualquier estado que cuente como consumido: CONFIRMED, ATTENDED,

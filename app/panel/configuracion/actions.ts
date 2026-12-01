@@ -12,6 +12,7 @@ import {
   MAX_PLAN_EXPIRING_NOTICE_DAYS,
   MIN_PLAN_EXPIRING_NOTICE_DAYS,
 } from "@/lib/domain/center-policy";
+import { LIVE_MODALITY_LABELS } from "@/lib/domain/store-plans";
 
 export async function updateCenterPolicies(
   centerId: string,
@@ -37,7 +38,8 @@ export async function updateCenterPolicies(
     (data.planExpiringNoticeDays !== undefined &&
       (!Number.isInteger(data.planExpiringNoticeDays) ||
         data.planExpiringNoticeDays < MIN_PLAN_EXPIRING_NOTICE_DAYS ||
-        data.planExpiringNoticeDays > MAX_PLAN_EXPIRING_NOTICE_DAYS))
+        data.planExpiringNoticeDays > MAX_PLAN_EXPIRING_NOTICE_DAYS)) ||
+    (data.liveModalityLabel !== undefined && !(data.liveModalityLabel in LIVE_MODALITY_LABELS))
   ) {
     return { error: "Valores fuera de rango" };
   }

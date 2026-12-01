@@ -1,4 +1,5 @@
 import type { Reservation, ReservationStatus } from "@/lib/domain";
+import type { LimitReservation } from "@/lib/domain/plan-limits";
 
 export interface FindByUserIdAndCenterPaginatedOptions {
   centerId: string;
@@ -18,6 +19,8 @@ export interface IReservationRepository {
   findActiveByLiveClassIds(liveClassIds: string[]): Promise<Reservation[]>;
   countByUserAndStatus(userId: string, centerId: string, status: ReservationStatus, since: Date): Promise<number>;
   hasTrialReservation(userId: string, centerId: string): Promise<boolean>;
+  /** Reservas de un UserPlan con la fecha de su clase, para topes por día/semana/mes. */
+  findForPlanLimits(userPlanId: string): Promise<LimitReservation[]>;
   create(data: { userId: string; liveClassId: string; userPlanId?: string | null; isTrial?: boolean }): Promise<Reservation>;
   /**
    * Reactiva una reserva cancelada (vuelve a CONFIRMED con plan/trial nuevos).

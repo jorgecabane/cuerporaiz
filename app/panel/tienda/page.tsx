@@ -8,6 +8,7 @@ import { prisma } from "@/lib/adapters/db/prisma";
 import { MisPlansTabs } from "@/app/planes/MisPlansTabs";
 import type { MisPlanItem, PendingTransferItem } from "@/app/planes/MisPlansTabs";
 import { TiendaPlans } from "./TiendaPlans";
+import { liveModalityLabel } from "@/lib/domain/store-plans";
 import type { SerializedPlan } from "./TiendaPlans";
 import { getLibraryPacks } from "@/lib/application/get-library-packs";
 import { describePackContents } from "@/lib/domain/library-pack";
@@ -97,6 +98,7 @@ export default async function TiendaPage({ searchParams }: Props) {
     maxReservations: p.maxReservations,
     maxReservationsPerDay: p.maxReservationsPerDay,
     maxReservationsPerWeek: p.maxReservationsPerWeek,
+    maxReservationsPerMonth: p.maxReservationsPerMonth,
     isPopular: p.isPopular,
     packContents: packByPlanId.has(p.id) ? describePackContents(packByPlanId.get(p.id)!) : null,
   }));
@@ -132,7 +134,11 @@ export default async function TiendaPage({ searchParams }: Props) {
           </div>
         ) : (
           <Suspense fallback={null}>
-            <TiendaPlans plans={serializedPlans} highlightPlanId={highlightPlanId ?? null} />
+            <TiendaPlans
+              plans={serializedPlans}
+              liveLabel={liveModalityLabel(center?.liveModalityLabel)}
+              highlightPlanId={highlightPlanId ?? null}
+            />
           </Suspense>
         )}
       </section>

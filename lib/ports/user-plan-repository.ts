@@ -1,3 +1,4 @@
+import type { FreezeInterval } from "@/lib/domain/plan-limits";
 /**
  * Repositorio de planes activos de usuarios.
  */
@@ -31,4 +32,6 @@ export interface IUserPlanRepository {
   freeze(id: string, reason: string, frozenUntil: Date | null): Promise<UserPlan>;
   /** validUntil: el término ya corrido (ver validUntilAfterFreeze). */
   unfreeze(id: string, validUntil: Date | null): Promise<UserPlan>;
+  /** Historial de freezes (lo escriben freeze/unfreeze). */
+  findFreezes(userPlanId: string): Promise<FreezeInterval[]>;
 }
