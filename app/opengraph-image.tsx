@@ -2,15 +2,16 @@ import { ImageResponse } from "next/og";
 import { siteConfigRepository } from "@/lib/adapters/db";
 import { getSiteUrl } from "@/lib/seo/urls";
 import { getDefaultCenter } from "@/lib/server/default-center";
+import { SITE_NAME } from "@/lib/constants/copy";
 
-export const alt = "Cuerpo Raíz";
+export const alt = "Portada del sitio";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const revalidate = 3600;
 
 export default async function OpengraphImage() {
-  let name = "Cuerpo Raíz";
-  let headline = "el camino de regreso a tu cuerpo";
+  let name = SITE_NAME;
+  let headline = "yoga presencial y online";
   let colorPrimary = "#2D3B2A";
   let colorSecondary = "#B85C38";
 

@@ -957,6 +957,16 @@ model CenterSiteConfig {
   heroSubtitle             String?
   heroImageUrl             String?
   logoUrl                  String?
+  /// El logo ya incluye el nombre (wordmark): el header muestra solo el logo, más grande.
+  logoIncludesName         Boolean  @default(false)
+  /// Frase bajo la marca en el footer. null = sin frase.
+  footerTagline            String?
+  /// Versión clara del logo para fondos oscuros (header sobre el hero, footer). null = usa logoUrl.
+  logoLightUrl             String?
+  /// Isotipo / monograma; se muestra en el llamado a la acción. null = sin isotipo.
+  markUrl                  String?
+  /// Color de las palabras en *cursiva* del título del hero. null = mismo color del título.
+  heroEmphasisColor        String?
   faviconUrl               String?
   colorPrimary             String?
   colorSecondary           String?
@@ -1021,6 +1031,10 @@ model CenterSiteSection {
   subtitle   String?
   visible    Boolean  @default(true)
   sortOrder  Int      @default(0)
+  /// Fondo de la sección: "primary" | "secondary". null = default del componente.
+  background String?
+  /// Variante de diseño (galería: "grid" | "staggered"). null = default del componente.
+  layout     String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

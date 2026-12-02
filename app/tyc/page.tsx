@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 
-const supportEmail =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "cuerporaiztrinidad@gmail.com";
+export async function generateMetadata(): Promise<Metadata> {
+  const { centerName } = await getPublicSiteBranding();
+  return {
+    title: `Términos y Condiciones | ${centerName}`,
+    description:
+      `Términos y condiciones de uso de ${centerName}: cuenta, reservas, pagos, integraciones y responsabilidades.`,
+  };
+}
 
-export const metadata: Metadata = {
-  title: "Términos y Condiciones | Cuerpo Raíz",
-  description:
-    "Términos y condiciones de uso de Cuerpo Raíz: cuenta, reservas, pagos, integraciones y responsabilidades.",
-};
-
-export default function TycPage() {
+export default async function TycPage() {
+  const { centerName, supportEmail } = await getPublicSiteBranding();
   const updatedAt = "2026-03-18";
 
   return (
@@ -60,7 +62,7 @@ export default function TycPage() {
           <h2>1. Alcance</h2>
           <p>
             Estos Términos y Condiciones regulan el uso del sitio y los servicios
-            de Cuerpo Raíz (incluyendo el panel, reservas y funcionalidades
+            de {centerName} (incluyendo el panel, reservas y funcionalidades
             relacionadas). Al usar el servicio, aceptas estos términos.
           </p>
         </section>
@@ -124,7 +126,7 @@ export default function TycPage() {
               ininterrumpido.
             </li>
             <li>
-              En la medida permitida por la ley, Cuerpo Raíz no será
+              En la medida permitida por la ley, {centerName} no será
               responsable por daños indirectos o pérdidas derivadas del uso del
               servicio.
             </li>
@@ -134,8 +136,8 @@ export default function TycPage() {
         <section id="propiedad" className="scroll-mt-24">
           <h2>7. Propiedad intelectual</h2>
           <p>
-            El contenido, marca y materiales del servicio pertenecen a Cuerpo
-            Raíz o a sus respectivos titulares. No puedes copiar, distribuir o
+            El contenido, marca y materiales del servicio pertenecen a {centerName}{" "}
+             o a sus respectivos titulares. No puedes copiar, distribuir o
             reutilizar contenido sin autorización.
           </p>
         </section>

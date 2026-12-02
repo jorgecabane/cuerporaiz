@@ -57,7 +57,7 @@ export function InstructorForm({ instructor }: Props) {
           required={!isEditing}
           disabled={isEditing}
           defaultValue={instructor?.email ?? ""}
-          placeholder="ej. maria@cuerporaiz.com"
+          placeholder="ej. maria@tuestudio.cl"
           className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[var(--color-text)] disabled:opacity-60 disabled:cursor-not-allowed"
         />
         {isEditing && (

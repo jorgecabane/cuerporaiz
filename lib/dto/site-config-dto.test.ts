@@ -272,3 +272,31 @@ describe("reorderSchema", () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe("site theming fields", () => {
+  it("accepts the optional theming fields on the site config", () => {
+    const result = upsertSiteConfigSchema.safeParse({
+      logoIncludesName: true,
+      logoLightUrl: "https://cdn.sanity.io/images/x/y/logo.svg",
+      markUrl: null,
+      heroEmphasisColor: "#F0C9B6",
+      footerTagline: "me siento a mirar.",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a non-hex hero emphasis color", () => {
+    expect(upsertSiteConfigSchema.safeParse({ heroEmphasisColor: "red" }).success).toBe(false);
+  });
+
+  it("accepts section background/layout and null to reset to the default", () => {
+    expect(updateSiteSectionSchema.safeParse({ background: "secondary" }).success).toBe(true);
+    expect(updateSiteSectionSchema.safeParse({ layout: "staggered" }).success).toBe(true);
+    expect(updateSiteSectionSchema.safeParse({ background: null, layout: null }).success).toBe(true);
+  });
+
+  it("rejects unknown section background/layout values", () => {
+    expect(updateSiteSectionSchema.safeParse({ background: "tertiary" }).success).toBe(false);
+    expect(updateSiteSectionSchema.safeParse({ layout: "masonry" }).success).toBe(false);
+  });
+});

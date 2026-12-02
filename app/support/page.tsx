@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 
-const supportEmail =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "cuerporaiztrinidad@gmail.com";
+export async function generateMetadata(): Promise<Metadata> {
+  const { centerName } = await getPublicSiteBranding();
+  return {
+    title: `Soporte | ${centerName}`,
+    description:
+      `Cómo contactar al equipo de soporte de ${centerName}: horario de atención, tiempo de respuesta y canales de contacto.`,
+  };
+}
 
-export const metadata: Metadata = {
-  title: "Soporte | Cuerpo Raíz",
-  description:
-    "Cómo contactar al equipo de soporte de Cuerpo Raíz: horario de atención, tiempo de respuesta y canales de contacto.",
-};
-
-export default function SupportPage() {
+export default async function SupportPage() {
+  const { supportEmail } = await getPublicSiteBranding();
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 md:py-14">
       <header className="mb-8">

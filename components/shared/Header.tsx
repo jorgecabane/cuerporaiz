@@ -5,23 +5,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { SITE_NAME, DEFAULT_NAV, CTAS } from "@/lib/constants/copy";
+import { DEFAULT_NAV, CTAS } from "@/lib/constants/copy";
+import { useBranding } from "@/components/providers/BrandingProvider";
 import { isNavGroup, type NavItem } from "@/lib/domain/public-nav";
 import { SiteLogoMark } from "./SiteLogoMark";
 import { NavDropdown } from "./NavDropdown";
 
 interface HeaderProps {
   navLinks?: NavItem[];
-  logoUrl?: string | null;
-  centerName?: string;
 }
+
+/** Alto del logo cuando es wordmark (reemplaza al nombre en texto). */
+const WORDMARK_HEIGHT = 40;
 
 /** Rutas que usan cascarón público: header siempre sólido (buen contraste en fondo claro). */
 const PUBLIC_SHELL_PATHS = ["/checkout", "/auth", "/catalogo", "/sobre", "/blog", "/eventos", "/preguntas-frecuentes", "/horarios", "/conocenos", "/newsletter"];
 
-export function Header({ navLinks, logoUrl = null, centerName = SITE_NAME }: HeaderProps = {}) {
+export function Header({ navLinks }: HeaderProps = {}) {
+  const { logoUrl, logoIncludesName, logoLightUrl, centerName } = useBranding();
   const items: NavItem[] = navLinks ?? DEFAULT_NAV;
-  const hasLogo = Boolean(logoUrl);
+  const wordmark = Boolean(logoUrl) && logoIncludesName;
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -59,6 +62,7 @@ export function Header({ navLinks, logoUrl = null, centerName = SITE_NAME }: Hea
   }, [isOpen]);
 
   const solid = isPublicShellRoute || isScrolled || isOpen;
+  const shownLogo = !solid && logoLightUrl ? logoLightUrl : logoUrl;
 
   return (
     <>
@@ -78,25 +82,25 @@ export function Header({ navLinks, logoUrl = null, centerName = SITE_NAME }: Hea
               solid ? "text-[var(--color-primary)]" : "text-white"
             }`}
           >
-            {hasLogo && logoUrl && (
+            {shownLogo && (
               <SiteLogoMark
-                logoUrl={logoUrl}
+                logoUrl={shownLogo}
                 centerName={centerName}
-                size={28}
-                className="hidden lg:block"
+                size={wordmark ? WORDMARK_HEIGHT : 28}
+                className={wordmark ? "" : "hidden lg:block"}
               />
             )}
-            <span>{centerName}</span>
+            {!wordmark && <span>{centerName}</span>}
           </Link>
 
           {/* Logo centrado sólo en mobile (lg:hidden) cuando hay logoUrl. Absoluto al centro del header. */}
-          {hasLogo && logoUrl && (
+          {!wordmark && shownLogo && (
             <Link
               href="/"
               aria-label={`Ir al inicio de ${centerName}`}
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:hidden"
             >
-              <SiteLogoMark logoUrl={logoUrl} centerName={centerName} size={32} />
+              <SiteLogoMark logoUrl={shownLogo} centerName={centerName} size={32} />
             </Link>
           )}
 

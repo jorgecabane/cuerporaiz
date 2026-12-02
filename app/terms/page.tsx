@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 
-const supportEmail =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "cuerporaiztrinidad@gmail.com";
+export async function generateMetadata(): Promise<Metadata> {
+  const { centerName } = await getPublicSiteBranding();
+  return {
+    title: `Términos de Uso | ${centerName}`,
+    description:
+      `Términos de uso de ${centerName}: cuentas, pagos, integraciones de terceros, propiedad intelectual y responsabilidades.`,
+  };
+}
 
-export const metadata: Metadata = {
-  title: "Términos de Uso | Cuerpo Raíz",
-  description:
-    "Términos de uso de Cuerpo Raíz: cuentas, pagos, integraciones de terceros, propiedad intelectual y responsabilidades.",
-};
-
-export default function TermsPage() {
+export default async function TermsPage() {
+  const { centerName, supportEmail } = await getPublicSiteBranding();
   const updatedAt = "2026-07-27";
 
   return (
@@ -62,7 +64,7 @@ export default function TermsPage() {
           <h2>1. Aceptación de estos términos</h2>
           <p>
             Estos Términos de Uso regulan el acceso y uso de la plataforma
-            Cuerpo Raíz (el &quot;Servicio&quot;), operada por Cuerpo Raíz.
+            {centerName} (el &quot;Servicio&quot;), operada por {centerName}.
             Al crear una cuenta o usar el Servicio, aceptas estos términos.
             Si no estás de acuerdo, no debes usar el Servicio.
           </p>
@@ -71,7 +73,7 @@ export default function TermsPage() {
         <section id="servicio" className="scroll-mt-24">
           <h2>2. Descripción del servicio</h2>
           <p>
-            Cuerpo Raíz es una plataforma de gestión para centros de yoga:
+            {centerName} es una plataforma de gestión para centros de yoga:
             agenda de clases, reservas, membresías, pagos y clases en línea
             (mediante integraciones de videollamada como Zoom o Google
             Meet). El Servicio puede ser usado por administradores de
@@ -122,7 +124,7 @@ export default function TermsPage() {
             procesan a través de proveedores de pago externos (por ejemplo
             MercadoPago). Los precios, condiciones de renovación y
             políticas de cancelación son definidos por cada centro dentro
-            de la plataforma. Cuerpo Raíz no almacena datos completos de
+            de la plataforma. {centerName} no almacena datos completos de
             tarjetas de pago.
           </p>
         </section>
@@ -133,7 +135,7 @@ export default function TermsPage() {
             El Servicio permite conectar cuentas de terceros —como Zoom o
             Google Meet— para generar enlaces de videollamada asociados a
             clases en línea. Al conectar una integración, autorizas a
-            Cuerpo Raíz a acceder a la cuenta del proveedor con el alcance
+            {centerName} a acceder a la cuenta del proveedor con el alcance
             (scope) mínimo necesario para crear y administrar esas
             reuniones. Puedes desconectar cualquier integración en
             cualquier momento desde el panel de administración del centro.
@@ -145,8 +147,8 @@ export default function TermsPage() {
         <section id="propiedad" className="scroll-mt-24">
           <h2>7. Propiedad intelectual</h2>
           <p>
-            El software, diseño y marca de Cuerpo Raíz son propiedad de
-            Cuerpo Raíz. El contenido que cada centro carga (horarios,
+            El software, diseño y marca de {centerName} son propiedad de
+            {centerName}. El contenido que cada centro carga (horarios,
             descripciones, imágenes) sigue siendo propiedad del centro
             correspondiente.
           </p>
@@ -156,7 +158,7 @@ export default function TermsPage() {
           <h2>8. Limitación de responsabilidad</h2>
           <p>
             El Servicio se entrega &quot;tal cual&quot;. En la medida
-            permitida por la ley, Cuerpo Raíz no será responsable por daños
+            permitida por la ley, {centerName} no será responsable por daños
             indirectos, pérdida de datos o interrupciones derivadas de
             proveedores externos (por ejemplo, caídas de Zoom, Google Meet
             o pasarelas de pago) fuera de su control razonable.

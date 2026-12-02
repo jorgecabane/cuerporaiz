@@ -21,7 +21,7 @@ const DEFAULT_STEPS = [
     label: "Presencial",
     title: "Clases en la sala",
     description:
-      "Reserva tu lugar en Vitacura. Clase suelta o packs de 6, 8 o 12 clases. Un espacio de práctica en comunidad, con guía en cada movimiento.",
+      "Reserva tu lugar en la sala. Clase suelta o packs de 6, 8 o 12 clases. Un espacio de práctica en comunidad, con guía en cada movimiento.",
   },
   {
     num: "02",

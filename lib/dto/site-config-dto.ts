@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SECTION_BACKGROUNDS, SECTION_LAYOUTS } from "@/lib/domain/site-config";
 
 const hexColorSchema = z
   .string()
@@ -65,6 +66,11 @@ export const upsertSiteConfigSchema = z.object({
   visitVideoUrl: httpsUrlSchema,
   visitParking: z.string().trim().max(200).nullable().optional(),
   visitTransit: z.string().trim().max(200).nullable().optional(),
+  logoIncludesName: z.boolean().optional(),
+  footerTagline: z.string().trim().max(160).nullable().optional(),
+  logoLightUrl: assetUrlSchema,
+  markUrl: assetUrlSchema,
+  heroEmphasisColor: hexColorSchema,
 });
 export type UpsertSiteConfigInput = z.infer<typeof upsertSiteConfigSchema>;
 
@@ -72,6 +78,8 @@ export const updateSiteSectionSchema = z.object({
   title: z.string().nullable().optional(),
   subtitle: z.string().nullable().optional(),
   visible: z.boolean().optional(),
+  background: z.enum(SECTION_BACKGROUNDS).nullable().optional(),
+  layout: z.enum(SECTION_LAYOUTS).nullable().optional(),
 });
 export type UpdateSiteSectionInput = z.infer<typeof updateSiteSectionSchema>;
 

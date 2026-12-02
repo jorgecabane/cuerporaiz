@@ -6,18 +6,18 @@ const TITLE = "Las hojas caen, y las estructuras también";
 
 describe("buildShareText", () => {
   it("agrega el nombre del sitio al título", () => {
-    expect(buildShareText(TITLE)).toBe(`${TITLE} — Cuerpo Raíz`);
+    expect(buildShareText(TITLE, "Garza")).toBe(`${TITLE} — Garza`);
   });
 });
 
 describe("shareLinks", () => {
-  const text = buildShareText(TITLE);
+  const text = buildShareText(TITLE, "Garza");
 
   it("WhatsApp incluye texto + url codificados en wa.me", () => {
     const link = shareLinks.whatsapp(URL, text);
     expect(link.startsWith("https://wa.me/?text=")).toBe(true);
     expect(link).toContain(encodeURIComponent(URL));
-    expect(link).toContain(encodeURIComponent("Cuerpo Raíz"));
+    expect(link).toContain(encodeURIComponent("Garza"));
   });
 
   it("Facebook usa el sharer con la url codificada", () => {
