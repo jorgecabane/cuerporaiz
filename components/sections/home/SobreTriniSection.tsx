@@ -26,7 +26,6 @@ const DEFAULT_PRACTICES = [
   "Yin Yoga",
   "Prácticas somáticas",
   "Meditación y respiración",
-  "Charlas de sexualidad",
   "Retiros",
 ] as const;
 
@@ -42,9 +41,9 @@ function parseBioAndTags(description: string | undefined) {
 
 export function SobreTriniSection({ title, subtitle, items, historyHref }: SobreTriniSectionProps) {
   const person = items?.[0];
-  const personName = person?.title ?? "Trinidad Cáceres";
+  const personName = person?.title ?? "Nuestro equipo";
   const personImage = person?.imageUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&q=80";
-  const pullQuote = person?.linkUrl ?? "el cuerpo sana cuando se siente seguro.";
+  const pullQuote = person?.linkUrl ?? "practicar es volver a escucharte.";
 
   const { bio: personBio, tags: parsedTags } = parseBioAndTags(person?.description);
   const practices = parsedTags ?? DEFAULT_PRACTICES;
@@ -67,7 +66,7 @@ export function SobreTriniSection({ title, subtitle, items, historyHref }: Sobre
           >
             <Image
               src={personImage}
-              alt={`${personName} — profesor de yoga y sexólogo`}
+              alt={personName}
               fill
               className="object-cover object-top"
               sizes="(max-width: 768px) 100vw, 50vw"
@@ -78,7 +77,7 @@ export function SobreTriniSection({ title, subtitle, items, historyHref }: Sobre
           <div className="flex flex-col gap-[var(--space-6)]">
             <AnimateIn delay={0.1}>
               <p className="text-xs font-medium uppercase tracking-[0.22em] text-[var(--color-secondary)]">
-                {title ?? "Sobre Trini"}
+                {title ?? "Quién guía"}
               </p>
             </AnimateIn>
 
@@ -94,8 +93,7 @@ export function SobreTriniSection({ title, subtitle, items, historyHref }: Sobre
             {(personBio
               ? personBio.split("\n").filter(Boolean)
               : [
-                  subtitle ?? "Profesor de yoga y sexólogo. Combina el movimiento, la respiración y la consciencia corporal con una mirada profunda sobre el placer y la sensualidad.",
-                  "Sus clases son un espacio para que el cuerpo se reordene, se reconozca y sane en comunidad — porque hay algo que sucede cuando las mujeres se encuentran desde el corazón.",
+                  subtitle ?? "Profesores con formación y años de práctica, que acompañan a cada alumno según su ritmo.",
                 ]
             ).map((paragraph, i) => (
               <AnimateIn key={i} delay={0.25 + i * 0.07}>

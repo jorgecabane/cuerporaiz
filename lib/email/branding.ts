@@ -3,6 +3,7 @@
  * Combina datos de Center + CenterSiteConfig y aplica defaults seguros.
  */
 import { centerRepository, siteConfigRepository } from "@/lib/adapters/db";
+import { SITE_NAME } from "@/lib/constants/copy";
 
 export interface EmailBranding {
   centerId: string;
@@ -40,7 +41,7 @@ export async function getEmailBranding(centerId: string): Promise<EmailBranding>
   ]);
   return {
     centerId,
-    centerName: center?.name ?? "Cuerpo Raíz",
+    centerName: center?.name ?? SITE_NAME,
     timezone: center?.timezone ?? "America/Santiago",
     logoUrl: site?.logoUrl ?? null,
     colorPrimary: safeHex(site?.colorPrimary, DEFAULT_BRAND_PRIMARY),
@@ -54,7 +55,7 @@ export async function getEmailBranding(centerId: string): Promise<EmailBranding>
 }
 
 /** Branding mínimo cuando no podemos resolverlo (ej. usuario sin centro). */
-export function defaultBranding(centerName = "Cuerpo Raíz"): EmailBranding {
+export function defaultBranding(centerName = SITE_NAME): EmailBranding {
   return {
     centerId: "",
     centerName,

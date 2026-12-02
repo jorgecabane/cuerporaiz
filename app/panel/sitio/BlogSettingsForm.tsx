@@ -22,9 +22,8 @@ export default function BlogSettingsForm({ config }: BlogSettingsFormProps) {
   const [blogHeroSubtitle, setBlogHeroSubtitle] = useState(config?.blogHeroSubtitle ?? "");
   const router = useRouter();
 
-  const DEFAULT_HERO_TITLE = "Ideas sobre cuerpo, respiración y el camino de regreso a ti.";
-  const DEFAULT_HERO_SUBTITLE =
-    "Ensayos, prácticas guiadas y crónicas desde la sala de Vitacura y los retiros.";
+  const DEFAULT_HERO_TITLE = "Ideas, prácticas y novedades";
+  const DEFAULT_HERO_SUBTITLE = "Artículos para acompañar tu práctica.";
 
   const sanityProjectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
   const sanityDataset = process.env.NEXT_PUBLIC_SANITY_DATASET ?? "production";

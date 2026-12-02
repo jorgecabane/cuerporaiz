@@ -38,6 +38,7 @@ export default async function PanelLayout({
         user={{ name: session.user.name ?? undefined, email: session.user.email ?? "", imageUrl: user.imageUrl ?? undefined }}
         centerName={centerName}
         logoUrl={logoUrl}
+        logoIncludesName={siteConfig?.logoIncludesName ?? false}
       >
         {children}
       </PanelShell>

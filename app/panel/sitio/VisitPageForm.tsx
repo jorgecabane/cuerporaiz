@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { SiteConfig } from "@/lib/domain/site-config";
 import { SanityImagePicker } from "@/components/panel/SanityImagePicker";
 import { usePatchSiteConfig } from "./usePatchSiteConfig";
-import { NAV_GROUP_LABELS } from "@/lib/domain/public-nav";
+import { aboutGroupLabel } from "@/lib/domain/public-nav";
+import { useBranding } from "@/components/providers/BrandingProvider";
 
 const inputCls =
   "w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]";
@@ -16,6 +17,7 @@ const TEXT_FIELDS = ["visitTitle", "visitIntro", "visitVideoUrl", "visitParking"
 
 /** Página pública /conocenos. Las fotos salen de Sobre mí → galería "La sala". */
 export default function VisitPageForm({ config }: { config: SiteConfig | null }) {
+  const { centerName } = useBranding();
   const { save, isPending, error, success } = usePatchSiteConfig();
   const [visible, setVisible] = useState(config?.visitVisible ?? false);
   const [heroImageUrl, setHeroImageUrl] = useState<string | null>(config?.visitHeroImageUrl ?? null);
@@ -37,7 +39,7 @@ export default function VisitPageForm({ config }: { config: SiteConfig | null })
           onChange={(e) => setVisible(e.target.checked)}
           className="h-4 w-4 accent-[var(--color-primary)]"
         />
-        <span className="text-sm text-[var(--color-text)]">Página visible y en el menú ({NAV_GROUP_LABELS.about} → Conóceme)</span>
+        <span className="text-sm text-[var(--color-text)]">Página visible y en el menú ({aboutGroupLabel(centerName)} → Conóceme)</span>
       </label>
 
       <div>

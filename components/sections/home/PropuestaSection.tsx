@@ -2,7 +2,7 @@ import { AnimateIn } from "@/components/ui/AnimateIn";
 import { splitParagraphs } from "@/lib/domain/text";
 
 const DEFAULT_BODY =
-  "El cuerpo sana cuando se siente seguro. Vinimos a hacerlo en compañía, en comunidad. Aquí encontrarás clases para practicar a tu ritmo, con la misma dedicación que en una clase presencial.";
+  "Aquí encontrarás clases para practicar a tu ritmo, presenciales y online, con la misma dedicación en cada una.";
 
 type PropuestaItem = {
   title?: string;
@@ -31,7 +31,7 @@ export function PropuestaSection({ title, subtitle, items }: PropuestaSectionPro
         {/* Overline */}
         <AnimateIn>
           <p className="text-xs font-medium uppercase tracking-[0.22em] text-[var(--color-secondary)]">
-            {title ?? "Yoga con identidad"}
+            {title ?? "Nuestra propuesta"}
           </p>
         </AnimateIn>
 
@@ -39,7 +39,7 @@ export function PropuestaSection({ title, subtitle, items }: PropuestaSectionPro
         <AnimateIn delay={0.12}>
           <blockquote className="mt-[var(--space-6)]">
             <p className="text-quote font-display italic leading-snug text-[var(--color-primary)]">
-              &ldquo;{quote ?? "hablar de sexualidad también es hablar de cuerpo, emociones y bienestar. este espacio nace para abrir conversaciones más conscientes, desde el respeto, la educación, la conexión y el placer."}&rdquo;
+              &ldquo;{quote ?? "Un espacio para practicar a tu ritmo, con guía y en comunidad."}&rdquo;
             </p>
           </blockquote>
         </AnimateIn>

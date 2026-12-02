@@ -1,7 +1,7 @@
 /**
  * Menú público agrupado por intención:
  * grupo "about" (conocer el espacio) · grupo "practice" (reservar / comprar) · Blog · Contacto.
- * Los títulos de los grupos están en NAV_GROUP_LABELS.
+ * El grupo "about" se titula con el nombre del centro (aboutGroupLabel).
  */
 
 export type NavLink = { href: string; label: string; description?: string };
@@ -25,14 +25,17 @@ export interface PublicNavOptions {
   faqEnabled: boolean;
   /** Label del blog, o null si está deshabilitado. */
   blogLabel: string | null;
+  /** Nombre del centro: titula el grupo "about" ("Sobre <centro>"). */
+  centerName?: string;
   /** Overrides editables desde /panel/sitio (vacío = default). */
   labels?: { inPerson?: string | null; online?: string | null; contact?: string | null };
 }
 
 /** Títulos de los submenús del header (único lugar donde se definen). */
-export const NAV_GROUP_LABELS = { about: "Sobre Cuerpo Raíz", practice: "Practica" } as const;
+export const aboutGroupLabel = (centerName?: string) => (centerName ? `Sobre ${centerName}` : "Sobre nosotros");
+export const PRACTICE_GROUP_LABEL = "Practica";
 
-export function buildPublicNav({ aboutLabel, visitEnabled = false, faqEnabled, blogLabel, labels = {} }: PublicNavOptions): NavItem[] {
+export function buildPublicNav({ aboutLabel, visitEnabled = false, faqEnabled, blogLabel, centerName, labels = {} }: PublicNavOptions): NavItem[] {
   const about: NavLink[] = [
     ...(aboutLabel ? [{ href: "/sobre", label: aboutLabel, description: "Mi historia y propuesta" }] : []),
     ...(visitEnabled ? [{ href: "/conocenos", label: "Conóceme", description: "La sala y cómo llegar" }] : []),
@@ -45,8 +48,8 @@ export function buildPublicNav({ aboutLabel, visitEnabled = false, faqEnabled, b
   ];
 
   return [
-    ...groupOrLink(NAV_GROUP_LABELS.about, about),
-    ...groupOrLink(NAV_GROUP_LABELS.practice, practice),
+    ...groupOrLink(aboutGroupLabel(centerName), about),
+    ...groupOrLink(PRACTICE_GROUP_LABEL, practice),
     ...(blogLabel ? [{ href: "/blog", label: blogLabel }] : []),
     { href: "/#contacto", label: labels.contact || "Contacto" },
   ];

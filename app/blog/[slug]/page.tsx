@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -53,7 +54,7 @@ export async function generateMetadata(
 
   const base = await buildSiteMetadata({
     path: `/blog/${slug}`,
-    title: `${title} — Cuerpo Raíz`,
+    title: `${title} — ${(await getPublicSiteBranding()).centerName}`,
     description,
     image: ogImage ?? null,
     type: "article",
