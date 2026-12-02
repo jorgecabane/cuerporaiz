@@ -5,6 +5,7 @@ import { AnimateIn } from "@/components/ui/AnimateIn";
 import { CTAS } from "@/lib/constants/copy";
 import { formatSpotsAvailable, spotsFillRatio } from "@/lib/domain/spots";
 import { formatMoney } from "@/lib/domain/money";
+import { defaultDayIndex } from "@/lib/domain/week-calendar";
 
 /* ─── Tipos ──────────────────────────────────────────────────────────────── */
 type ClassItem = {
@@ -33,17 +34,33 @@ type ScheduleClass = {
   spotsTotal: number;
   description?: string;
   dayOfWeek: number; // 0=dom, 1=lun...6=sáb
+  /** "YYYY-MM-DD" en la TZ del centro; se usa con `weekStart`. */
+  date?: string;
 };
 
 type AgendaSectionProps = {
   title?: string;
-  subtitle?: string;
+  /** null oculta la línea superior. */
+  subtitle?: string | null;
   livePlans?: LivePlan[];
   classes?: ScheduleClass[];
   /** "h1" en /horarios (la sección es el contenido principal). */
   headingLevel?: "h1" | "h2";
   /** Link "Ver horarios completos" (home → /horarios). */
   fullScheduleHref?: string;
+  /** Columna "Planes · Elige el tuyo". /horarios la apaga porque muestra los planes completos abajo. */
+  showPlans?: boolean;
+  /** Recuadro "¿Primera vez?". /horarios lo apaga porque tiene su propia sección. */
+  showTrialHint?: boolean;
+  /** Contenido bajo la lista de clases (en /horarios: política de cancelación). */
+  footer?: React.ReactNode;
+  /**
+   * Semana de lunes a domingo ("YYYY-MM-DD" del lunes) en vez de "hoy + 7 días".
+   * Los días pasados quedan deshabilitados y se abre el próximo día con clases.
+   */
+  weekStart?: string;
+  /** Hoy ("YYYY-MM-DD", TZ del centro). Requerido con `weekStart`. */
+  today?: string;
 };
 
 /* ─── Datos de horario por día de semana (0 = domingo) ───────────────────── */
@@ -93,6 +110,15 @@ const DAY_LONG = [
   "Jueves", "Viernes", "Sábado",
 ];
 
+function weekDays(weekStart: string): Date[] {
+  const [y, m, d] = weekStart.split("-").map(Number);
+  return Array.from({ length: 7 }, (_, i) => new Date(y, m - 1, d + i));
+}
+
+function ymd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function getUpcomingDays(count = 7): Date[] {
   const today = new Date();
   return Array.from({ length: count }, (_, i) => {
@@ -128,17 +154,29 @@ export function AgendaSection({
   classes: classesProp,
   headingLevel = "h2",
   fullScheduleHref,
+  showPlans = true,
+  showTrialHint = true,
+  footer,
+  weekStart,
+  today,
 }: AgendaSectionProps) {
   const Heading = headingLevel;
-  const days = useMemo(() => getUpcomingDays(7), []);
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const days = useMemo(() => (weekStart ? weekDays(weekStart) : getUpcomingDays(7)), [weekStart]);
+  const isOnDay = (c: ScheduleClass, day: Date) =>
+    weekStart ? c.date === ymd(day) : c.dayOfWeek === day.getDay();
+  const isPast = (day: Date) => Boolean(weekStart && today && ymd(day) < today);
+  const [selectedIdx, setSelectedIdx] = useState(() =>
+    weekStart && today && classesProp
+      ? defaultDayIndex(days.map(ymd), today, new Set(classesProp.flatMap((c) => (c.date ? [c.date] : []))))
+      : 0
+  );
 
   const selectedDay = days[selectedIdx];
   const dayOfWeek = selectedDay.getDay();
 
   // Use real classes from DB if provided, otherwise fallback to hardcoded
   const classes = classesProp
-    ? classesProp.filter((c) => c.dayOfWeek === dayOfWeek)
+    ? classesProp.filter((c) => isOnDay(c, selectedDay))
     : (SCHEDULE[dayOfWeek] ?? []);
 
   const headingDate = `${DAY_LONG[dayOfWeek]} ${selectedDay.getDate()} de ${MONTH_SHORT[selectedDay.getMonth()]}`;
@@ -153,11 +191,13 @@ export function AgendaSection({
     >
       <div className="mx-auto max-w-6xl">
         {/* Encabezado */}
-        <AnimateIn>
-          <p className="text-xs font-medium uppercase tracking-[0.22em] text-[var(--color-secondary)]">
-            {subtitle ?? "Presencial — Vitacura"}
-          </p>
-        </AnimateIn>
+        {subtitle !== null && (
+          <AnimateIn>
+            <p className="text-xs font-medium uppercase tracking-[0.22em] text-[var(--color-secondary)]">
+              {subtitle ?? "Presencial — Vitacura"}
+            </p>
+          </AnimateIn>
+        )}
         <AnimateIn delay={0.1}>
           <Heading
             id="agenda-heading"
@@ -169,7 +209,7 @@ export function AgendaSection({
 
         {/* Layout 2 columnas en desktop */}
         <AnimateIn delay={0.18} className="mt-[var(--space-12)]">
-          <div className="grid grid-cols-1 gap-[var(--space-12)] lg:grid-cols-[1fr_340px]">
+          <div className={`grid grid-cols-1 gap-[var(--space-12)] ${showPlans ? "lg:grid-cols-[1fr_340px]" : ""}`}>
 
             {/* ── IZQUIERDA: Schedule ──────────────────────────── */}
             <div>
@@ -182,16 +222,18 @@ export function AgendaSection({
               >
                 {days.map((day, i) => {
                   const isSelected = i === selectedIdx;
+                  const past = isPast(day);
                   const hasClasses = classesProp
-                    ? classesProp.some((c) => c.dayOfWeek === day.getDay())
+                    ? classesProp.some((c) => isOnDay(c, day))
                     : (SCHEDULE[day.getDay()] ?? []).length > 0;
                   return (
                     <button
                       key={i}
                       role="tab"
                       aria-selected={isSelected}
+                      disabled={past}
                       onClick={() => setSelectedIdx(i)}
-                      className={`flex min-w-[3.5rem] cursor-pointer flex-col items-center rounded-[var(--radius-lg)] px-[var(--space-3)] py-[var(--space-3)] text-center transition-[color,background-color,border-color,box-shadow,transform] duration-[var(--duration-normal)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
+                      className={`flex min-w-[3.5rem] cursor-pointer flex-col disabled:cursor-not-allowed disabled:opacity-40 items-center rounded-[var(--radius-lg)] px-[var(--space-3)] py-[var(--space-3)] text-center transition-[color,background-color,border-color,box-shadow,transform] duration-[var(--duration-normal)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
                         isSelected
                           ? "bg-[var(--color-primary)] text-white shadow-[var(--shadow-md)]"
                           : "bg-[var(--color-tertiary)] text-[var(--color-text-muted)] hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)]"
@@ -302,79 +344,85 @@ export function AgendaSection({
                 </a>
               )}
 
+              {footer}
+
               {/* Clase de prueba */}
-              <div className="mt-[var(--space-8)] rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-tertiary)] p-[var(--space-6)]">
-                <p className="text-sm font-medium text-[var(--color-primary)]">
-                  ¿Primera vez?
-                </p>
-                <p className="mt-[var(--space-1)] text-sm leading-relaxed text-[var(--color-text-muted)]">
-                  Agenda una clase de prueba sin costo y conoce el espacio.
-                </p>
-                <a
-                  href="/auth/login?callbackUrl=/panel/reservas%3Ftrial%3D1"
-                  className="mt-[var(--space-4)] inline-flex items-center gap-[var(--space-2)] text-sm font-medium text-[var(--color-secondary)] underline underline-offset-4 decoration-[var(--color-secondary)]/40 transition-colors hover:decoration-[var(--color-secondary)]"
-                >
-                  {CTAS.clasePrueba} →
-                </a>
-              </div>
+              {showTrialHint && (
+                <div className="mt-[var(--space-8)] rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-tertiary)] p-[var(--space-6)]">
+                  <p className="text-sm font-medium text-[var(--color-primary)]">
+                    ¿Primera vez?
+                  </p>
+                  <p className="mt-[var(--space-1)] text-sm leading-relaxed text-[var(--color-text-muted)]">
+                    Agenda una clase de prueba sin costo y conoce el espacio.
+                  </p>
+                  <a
+                    href="/auth/login?callbackUrl=/panel/reservas%3Ftrial%3D1"
+                    className="mt-[var(--space-4)] inline-flex items-center gap-[var(--space-2)] text-sm font-medium text-[var(--color-secondary)] underline underline-offset-4 decoration-[var(--color-secondary)]/40 transition-colors hover:decoration-[var(--color-secondary)]"
+                  >
+                    {CTAS.clasePrueba} →
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* ── DERECHA: Planes ──────────────────────────────── */}
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--color-text-muted)]">
-                Planes
-              </p>
-              <h3 className="mt-[var(--space-2)] font-display text-2xl font-semibold text-[var(--color-primary)]">
-                Elige el tuyo
-              </h3>
+            {showPlans && (
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--color-text-muted)]">
+                  Planes
+                </p>
+                <h3 className="mt-[var(--space-2)] font-display text-2xl font-semibold text-[var(--color-primary)]">
+                  Elige el tuyo
+                </h3>
 
-              <ul className="mt-[var(--space-6)] divide-y divide-[var(--color-border)]">
-                {plans.map((plan) => (
-                  <li
-                    key={plan.name}
-                    className={`flex items-center justify-between py-[var(--space-4)] ${
-                      plan.highlight
-                        ? "rounded-[var(--radius-md)] px-[var(--space-3)] -mx-[var(--space-3)] bg-[var(--color-primary-light)]"
-                        : ""
-                    }`}
-                  >
-                    <div>
-                      <span
-                        className={`block text-sm font-medium ${
-                          plan.highlight
-                            ? "text-[var(--color-primary)]"
-                            : "text-[var(--color-text)]"
-                        }`}
-                      >
-                        {plan.name}
-                        {plan.highlight && (
-                          <span className="ml-[var(--space-2)] rounded-sm bg-[var(--color-secondary)] px-[var(--space-2)] py-px text-[0.6rem] font-semibold uppercase tracking-wider text-white">
-                            Popular
-                          </span>
-                        )}
+                <ul className="mt-[var(--space-6)] divide-y divide-[var(--color-border)]">
+                  {plans.map((plan) => (
+                    <li
+                      key={plan.name}
+                      className={`flex items-center justify-between py-[var(--space-4)] ${
+                        plan.highlight
+                          ? "rounded-[var(--radius-md)] px-[var(--space-3)] -mx-[var(--space-3)] bg-[var(--color-primary-light)]"
+                          : ""
+                      }`}
+                    >
+                      <div>
+                        <span
+                          className={`block text-sm font-medium ${
+                            plan.highlight
+                              ? "text-[var(--color-primary)]"
+                              : "text-[var(--color-text)]"
+                          }`}
+                        >
+                          {plan.name}
+                          {plan.highlight && (
+                            <span className="ml-[var(--space-2)] rounded-sm bg-[var(--color-secondary)] px-[var(--space-2)] py-px text-[0.6rem] font-semibold uppercase tracking-wider text-white">
+                              Popular
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-xs text-[var(--color-text-muted)]">
+                          {planNote(plan)}
+                        </span>
+                      </div>
+                      <span className="font-display text-base font-semibold text-[var(--color-primary)]">
+                        {formatMoney(plan.amountCents, plan.currency)}
                       </span>
-                      <span className="text-xs text-[var(--color-text-muted)]">
-                        {planNote(plan)}
-                      </span>
-                    </div>
-                    <span className="font-display text-base font-semibold text-[var(--color-primary)]">
-                      {formatMoney(plan.amountCents, plan.currency)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
 
-              <a
-                href="/panel/tienda"
-                className="mt-[var(--space-6)] flex w-full items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] px-[var(--space-6)] py-[var(--space-4)] text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-[var(--duration-normal)] hover:bg-[var(--color-primary-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
-              >
-                Ver planes y comprar
-              </a>
+                <a
+                  href="/panel/tienda"
+                  className="mt-[var(--space-6)] flex w-full items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] px-[var(--space-6)] py-[var(--space-4)] text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-[var(--duration-normal)] hover:bg-[var(--color-primary-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+                >
+                  Ver planes y comprar
+                </a>
 
-              <p className="mt-[var(--space-3)] text-center text-xs text-[var(--color-text-muted)]">
-                Pago seguro a través de MercadoPago
-              </p>
-            </div>
+                <p className="mt-[var(--space-3)] text-center text-xs text-[var(--color-text-muted)]">
+                  Pago seguro a través de MercadoPago
+                </p>
+              </div>
+            )}
 
           </div>
         </AnimateIn>

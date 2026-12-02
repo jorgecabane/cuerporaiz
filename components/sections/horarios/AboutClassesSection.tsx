@@ -19,7 +19,7 @@ export function AboutClassesSection({ classTypes }: { classTypes: ClassTypeInfo[
   return (
     <section
       id="acerca-de-las-clases"
-      className="bg-[var(--color-surface)] px-[var(--space-4)] py-[var(--space-20)] md:px-[var(--space-8)]"
+      className="bg-[var(--color-tertiary)] px-[var(--space-4)] py-[var(--space-20)] md:px-[var(--space-8)]"
       aria-labelledby="about-classes-heading"
     >
       <div className="mx-auto max-w-6xl">
@@ -35,7 +35,7 @@ export function AboutClassesSection({ classTypes }: { classTypes: ClassTypeInfo[
           {classTypes.map((c) => (
             <li
               key={c.id}
-              className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-6)] shadow-[var(--shadow-sm)]"
+              className="flex flex-col rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-6)] shadow-[var(--shadow-sm)]"
             >
               <h3 className="flex items-center gap-[var(--space-2)] font-display text-2xl font-semibold text-[var(--color-primary)]">
                 {c.color && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />}
@@ -49,7 +49,10 @@ export function AboutClassesSection({ classTypes }: { classTypes: ClassTypeInfo[
                   {paragraph}
                 </p>
               ))}
-              {c.schedule && <p className="mt-[var(--space-3)] text-sm text-[var(--color-text-muted)]">{c.schedule}</p>}
+              {/* mt-auto: el horario queda al fondo aunque la otra tarjeta tenga más texto. */}
+              {c.schedule && (
+                <p className="mt-auto pt-[var(--space-4)] text-sm text-[var(--color-text-muted)]">{c.schedule}</p>
+              )}
             </li>
           ))}
         </ul>

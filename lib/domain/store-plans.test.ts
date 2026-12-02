@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { groupStorePlans, liveModalityLabel } from "./store-plans";
+import { groupStorePlans, liveModalityLabel, monthlyEquivalent, pricePerClass } from "./store-plans";
 
 type P = { id: string; validityPeriod: string | null; maxReservations: number | null };
 const p = (id: string, validityPeriod: string | null, maxReservations: number | null = 8): P => ({
@@ -43,5 +43,28 @@ describe("liveModalityLabel", () => {
     expect(liveModalityLabel("HYBRID")).toBe("Presencial y online");
     expect(liveModalityLabel("LIVE")).toBe("En vivo");
     expect(liveModalityLabel(undefined)).toBe("En vivo");
+  });
+});
+
+describe("anotaciones de precio", () => {
+  const plan = (amountCents: number, maxReservations: number | null, validityPeriod: string | null) => ({
+    amountCents,
+    maxReservations,
+    validityPeriod,
+  });
+
+  it("precio por clase: solo con cantidad fija de más de 1 clase", () => {
+    expect(pricePerClass(plan(84000, 12, "MONTHLY"))).toBe(7000);
+    expect(pricePerClass(plan(225000, 36, "QUARTERLY"))).toBe(6250);
+    expect(pricePerClass(plan(175000, 24, "QUARTERLY"))).toBe(7292);
+    expect(pricePerClass(plan(99000, null, "MONTHLY"))).toBeNull();
+    expect(pricePerClass(plan(12000, 1, "MONTHLY"))).toBeNull();
+  });
+
+  it("equivalente mensual: solo en planes de más de 1 mes", () => {
+    expect(monthlyEquivalent(plan(265000, null, "QUARTERLY"))).toBe(88333);
+    expect(monthlyEquivalent(plan(110000, 12, "QUARTERLY"))).toBe(36667);
+    expect(monthlyEquivalent(plan(84000, 12, "MONTHLY"))).toBeNull();
+    expect(monthlyEquivalent(plan(40000, 6, null))).toBeNull();
   });
 });

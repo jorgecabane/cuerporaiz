@@ -4,7 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { ComprarPlanButton } from "@/app/planes/ComprarPlanButton";
 import SuscribirmeButton from "@/app/planes/SuscribirmeButton";
 import { formatMoney } from "@/lib/domain/money";
-import { groupStorePlans, PERIOD_LABELS, PERIOD_VALIDITY } from "@/lib/domain/store-plans";
+import Link from "next/link";
+import {
+  groupStorePlans,
+  monthlyEquivalent,
+  PERIOD_LABELS,
+  PERIOD_VALIDITY,
+  pricePerClass,
+} from "@/lib/domain/store-plans";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
@@ -85,12 +92,29 @@ function FilterChips({
 
 /* ─── Plan Card ──────────────────────────────────────────────────────────── */
 
+/** "Equivale a $75.000/mes" y "$6.250 por clase", calculados del precio. */
+function PriceNotes({ plan }: { plan: SerializedPlan }) {
+  const perMonth = monthlyEquivalent(plan);
+  const perClass = pricePerClass(plan);
+  if (perMonth == null && perClass == null) return null;
+  return (
+    <div className="mt-1 space-y-0.5 text-sm text-[var(--color-text-muted)]">
+      {perMonth != null && <p>Equivale a {formatMoney(perMonth, plan.currency)} al mes</p>}
+      {perClass != null && <p>{formatMoney(perClass, plan.currency)} por clase</p>}
+    </div>
+  );
+}
+
 function planFeatures(plan: SerializedPlan, showMonthly: boolean): string[] {
   const isLibrary = plan.type !== "LIVE";
   const features: string[] = [];
   if (isLibrary) {
     features.push(plan.packContents ?? "Acceso a toda la biblioteca");
   } else {
+    if (plan.maxReservations === 1) {
+      features.push("1 clase");
+      return features;
+    }
     features.push(plan.maxReservations != null ? `Máx. ${plan.maxReservations} clases` : "Clases ilimitadas");
     if (plan.maxReservationsPerDay != null) features.push(`Máx. ${plan.maxReservationsPerDay} por día`);
     if (plan.maxReservationsPerWeek != null) features.push(`Máx. ${plan.maxReservationsPerWeek} por semana`);
@@ -113,11 +137,13 @@ function PlanCard({
   typeLabel,
   isPopular,
   highlighted,
+  buyHref,
 }: {
   plan: SerializedPlan;
   typeLabel: string;
   isPopular: boolean;
   highlighted: boolean;
+  buyHref?: string;
 }) {
   const cardRef = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -210,6 +236,7 @@ function PlanCard({
             </span>
             <span className="text-sm text-[var(--color-text-muted)]">{priceSuffix}</span>
           </div>
+          {!showMonthly && <PriceNotes plan={plan} />}
         </div>
       )}
 
@@ -227,7 +254,14 @@ function PlanCard({
 
       {/* CTA */}
       <div className="mt-auto pt-2">
-        {showMonthly ? (
+        {buyHref ? (
+          <Link
+            href={buyHref}
+            className="flex w-full items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white transition-[background-color,transform] duration-150 ease-out hover:bg-[var(--color-primary-hover)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+          >
+            Comprar
+          </Link>
+        ) : showMonthly ? (
           <SuscribirmeButton
             planId={plan.id}
             recurringDiscountPercent={plan.recurringDiscountPercent ?? undefined}
@@ -239,6 +273,9 @@ function PlanCard({
     </li>
   );
 }
+
+/** 2 columnas en la tienda; 3 cuando el contenedor es ancho (/horarios). */
+const GRID = "grid gap-4 @lg:grid-cols-2 @5xl:grid-cols-3";
 
 /* ─── Period Switch ─────────────────────────────────────────────────────── */
 
@@ -263,7 +300,7 @@ function PeriodSwitch({
           type="button"
           aria-pressed={period === active}
           onClick={() => onChange(period)}
-          className={`rounded-[var(--radius-sm)] px-4 py-2 text-sm font-medium transition-[color,background-color] duration-150 ${
+          className={`rounded-[var(--radius-sm)] px-4 py-2 text-sm font-medium transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
             period === active
               ? "bg-[var(--color-surface)] text-[var(--color-primary)] shadow-[var(--shadow-sm)]"
               : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
@@ -282,10 +319,13 @@ export function TiendaPlans({
   plans,
   liveLabel,
   highlightPlanId = null,
+  buyHrefPrefix,
 }: {
   plans: SerializedPlan[];
   liveLabel: string;
   highlightPlanId?: string | null;
+  /** Página pública: "Comprar" es un link a `${buyHrefPrefix}${plan.id}` (tienda, pasa por login). */
+  buyHrefPrefix?: string;
 }) {
   const labels = typeLabels(liveLabel);
   const highlightedPlan = plans.find((p) => p.id === highlightPlanId) ?? null;
@@ -329,11 +369,12 @@ export function TiendaPlans({
       typeLabel={labels[plan.type]}
       isPopular={plan.id === popularPlanId}
       highlighted={plan.id === highlightPlanId}
+      buyHref={buyHrefPrefix ? `${buyHrefPrefix}${plan.id}` : undefined}
     />
   );
 
   return (
-    <>
+    <div className="@container">
       {/* Filter chips (only show if more than 1 type) */}
       {availableTypes.length > 1 && (
         <FilterChips
@@ -349,19 +390,19 @@ export function TiendaPlans({
       )}
 
       {/* Plan cards grid */}
-      {gridPlans.length > 0 && <ul className="grid gap-4 sm:grid-cols-2">{gridPlans.map(renderCard)}</ul>}
+      {gridPlans.length > 0 && <ul className={GRID}>{gridPlans.map(renderCard)}</ul>}
 
       {groups.single.length > 0 && (
         <section aria-labelledby="sin-compromiso-heading" className="mt-10">
           <h3
             id="sin-compromiso-heading"
-            className="font-display text-lg font-semibold text-[var(--color-primary)] mb-4"
+            className="font-display text-2xl font-semibold text-[var(--color-primary)] mb-4"
           >
             Sin compromiso
           </h3>
-          <ul className="grid gap-4 sm:grid-cols-2">{groups.single.map(renderCard)}</ul>
+          <ul className={GRID}>{groups.single.map(renderCard)}</ul>
         </section>
       )}
-    </>
+    </div>
   );
 }

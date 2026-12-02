@@ -33,8 +33,10 @@ export function summarizeScheduleByDiscipline(
 
   const result = new Map<string, string>();
   for (const [disciplineId, byTime] of byDiscipline) {
+    // Orden: primer día del grupo (lunes primero) y después la hora.
+    const firstDay = (days: Set<number>) => WEEKDAY_ORDER.findIndex((d) => days.has(d));
     const parts = [...byTime.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
+      .sort(([ta, da], [tb, db]) => firstDay(da) - firstDay(db) || ta.localeCompare(tb))
       .map(([time, days]) => {
         const names = WEEKDAY_ORDER.filter((d) => days.has(d)).map((d) => WEEKDAY_NAMES[d]);
         const text = joinSpanish(names);

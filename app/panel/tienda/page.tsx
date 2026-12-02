@@ -10,6 +10,7 @@ import type { MisPlanItem, PendingTransferItem } from "@/app/planes/MisPlansTabs
 import { TiendaPlans } from "./TiendaPlans";
 import { liveModalityLabel } from "@/lib/domain/store-plans";
 import type { SerializedPlan } from "./TiendaPlans";
+import { serializePlan } from "./serialize-plan";
 import { getLibraryPacks } from "@/lib/application/get-library-packs";
 import { describePackContents } from "@/lib/domain/library-pack";
 import { pendingTransferOrderWhere, pendingTransferTicketWhere } from "@/lib/application/pending-transfers";
@@ -84,24 +85,9 @@ export default async function TiendaPage({ searchParams }: Props) {
     validUntil: up.validUntil?.toISOString() ?? null,
   }));
 
-  const serializedPlans: SerializedPlan[] = plans.map((p) => ({
-    id: p.id,
-    name: p.name,
-    description: p.description,
-    amountCents: p.amountCents,
-    currency: p.currency,
-    type: p.type,
-    validityDays: p.validityDays,
-    validityPeriod: p.validityPeriod,
-    billingMode: p.billingMode,
-    recurringDiscountPercent: p.recurringDiscountPercent,
-    maxReservations: p.maxReservations,
-    maxReservationsPerDay: p.maxReservationsPerDay,
-    maxReservationsPerWeek: p.maxReservationsPerWeek,
-    maxReservationsPerMonth: p.maxReservationsPerMonth,
-    isPopular: p.isPopular,
-    packContents: packByPlanId.has(p.id) ? describePackContents(packByPlanId.get(p.id)!) : null,
-  }));
+  const serializedPlans: SerializedPlan[] = plans.map((p) =>
+    serializePlan(p, packByPlanId.has(p.id) ? describePackContents(packByPlanId.get(p.id)!) : null),
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl px-[var(--space-4)] py-[var(--space-8)] md:py-[var(--space-12)]">
