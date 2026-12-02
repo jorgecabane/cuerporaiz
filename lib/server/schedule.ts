@@ -10,6 +10,29 @@ const MAX_CLASSES = 50;
 /** El sidebar muestra los primeros N (orden del admin); el resto está en la tienda. */
 const MAX_SIDEBAR_PLANS = 6;
 
+type ScheduleRow = {
+  startsAt: Date;
+  title: string;
+  durationMinutes: number;
+  maxCapacity: number;
+  discipline: { name: string; description: string | null } | null;
+  _count: { reservations: number };
+};
+
+/** Clase → ítem del calendario (home y /horarios). */
+function toScheduleClass(c: ScheduleRow, timeZone: string) {
+  return {
+    time: c.startsAt.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }),
+    type: c.discipline?.name ?? c.title,
+    description: c.discipline?.description ?? undefined,
+    duration: `${c.durationMinutes} min`,
+    spotsUsed: c._count.reservations,
+    spotsTotal: c.maxCapacity,
+    dayOfWeek: new Date(c.startsAt.toLocaleString("en-US", { timeZone })).getDay(),
+    date: civilDayKeyInTz(c.startsAt, timeZone),
+  };
+}
+
 /**
  * Clases de los próximos 7 días (home y /horarios) + resumen de horario por
  * práctica ("Lunes y miércoles 08:00") calculado desde esas mismas clases.
@@ -28,15 +51,7 @@ export async function loadWeekSchedule(centerId: string, timeZone: string) {
     take: MAX_CLASSES,
   });
 
-  const classes = upcoming.map((c) => ({
-    time: c.startsAt.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }),
-    type: c.discipline?.name ?? c.title,
-    description: c.discipline?.description ?? undefined,
-    duration: `${c.durationMinutes} min`,
-    spotsUsed: c._count.reservations,
-    spotsTotal: c.maxCapacity,
-    dayOfWeek: new Date(c.startsAt.toLocaleString("en-US", { timeZone })).getDay(),
-  }));
+  const classes = upcoming.map((c) => toScheduleClass(c, timeZone));
 
   return { classes, scheduleByDiscipline: summarizeScheduleByDiscipline(upcoming, timeZone) };
 }
@@ -92,16 +107,7 @@ export async function loadMondayWeekSchedule(centerId: string, timeZone: string)
   let week = await load(mondayOf(today));
   if (week.upcoming.length === 0) week = await load(addDaysYmd(week.monday, 7));
 
-  const classes = week.upcoming.map((c) => ({
-    time: c.startsAt.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }),
-    type: c.discipline?.name ?? c.title,
-    description: c.discipline?.description ?? undefined,
-    duration: `${c.durationMinutes} min`,
-    spotsUsed: c._count.reservations,
-    spotsTotal: c.maxCapacity,
-    dayOfWeek: new Date(c.startsAt.toLocaleString("en-US", { timeZone })).getDay(),
-    date: civilDayKeyInTz(c.startsAt, timeZone),
-  }));
+  const classes = week.upcoming.map((c) => toScheduleClass(c, timeZone));
   return {
     weekStart: week.monday,
     today,

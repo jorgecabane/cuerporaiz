@@ -1,3 +1,5 @@
+import { PERIOD_MONTHS, type ValidityPeriod } from "./plan-limits";
+
 /** Agrupación de planes en la tienda: switch por período + "Sin compromiso" (planes de 1 clase). */
 
 const PERIOD_ORDER = ["MONTHLY", "QUARTERLY", "QUADRIMESTRAL", "SEMESTER", "ANNUAL"];
@@ -46,8 +48,6 @@ export function liveModalityLabel(value: LiveModalityLabel | undefined): string 
   return LIVE_MODALITY_LABELS[value ?? "LIVE"];
 }
 
-const PERIOD_MONTHS: Record<string, number> = { MONTHLY: 1, QUARTERLY: 3, QUADRIMESTRAL: 4, SEMESTER: 6, ANNUAL: 12 };
-
 type PricedPlan = { amountCents: number; maxReservations: number | null; validityPeriod: string | null };
 
 /** "$7.000 por clase": solo planes con cantidad fija de más de 1 clase. */
@@ -58,6 +58,6 @@ export function pricePerClass(plan: PricedPlan): number | null {
 
 /** "Equivale a $88.333/mes": solo planes de más de 1 mes. */
 export function monthlyEquivalent(plan: PricedPlan): number | null {
-  const months = plan.validityPeriod ? (PERIOD_MONTHS[plan.validityPeriod] ?? 1) : 1;
+  const months = plan.validityPeriod ? (PERIOD_MONTHS[plan.validityPeriod as ValidityPeriod] ?? 1) : 1;
   return months > 1 ? Math.round(plan.amountCents / months) : null;
 }

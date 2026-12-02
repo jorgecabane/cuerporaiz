@@ -15,7 +15,7 @@ import {
 
 export type ValidityPeriod = "MONTHLY" | "QUARTERLY" | "QUADRIMESTRAL" | "SEMESTER" | "ANNUAL";
 
-const PERIOD_MONTHS: Record<ValidityPeriod, number> = {
+export const PERIOD_MONTHS: Record<ValidityPeriod, number> = {
   MONTHLY: 1,
   QUARTERLY: 3,
   QUADRIMESTRAL: 4,

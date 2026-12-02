@@ -6,7 +6,6 @@ import { getPublicCenterTimezone } from "@/lib/datetime/center-timezone";
 import { AgendaSection } from "@/components/sections/home";
 import { AboutClassesSection } from "@/components/sections/horarios/AboutClassesSection";
 import { FirstClassSection } from "@/components/sections/horarios/FirstClassSection";
-import { ScheduleFootnote } from "@/components/sections/horarios/ScheduleFootnote";
 import { PlansSection } from "@/components/sections/horarios/PlansSection";
 import { loadMondayWeekSchedule } from "@/lib/server/schedule";
 import { splitLines } from "@/lib/domain/embeds";
@@ -50,7 +49,9 @@ export default async function HorariosPage() {
         showPlans={false}
         showTrialHint={false}
         footer={
-          <ScheduleFootnote cancelWindow={formatMinutesAsShortSpanish(center.cancelBeforeMinutes)} />
+          <p className="mt-[var(--space-8)] border-t border-[var(--color-border)] pt-[var(--space-6)] text-sm text-[var(--color-text-muted)]">
+            Puedes cancelar hasta {formatMinutesAsShortSpanish(center.cancelBeforeMinutes)} antes sin perder tu clase.
+          </p>
         }
       />
       <AboutClassesSection
