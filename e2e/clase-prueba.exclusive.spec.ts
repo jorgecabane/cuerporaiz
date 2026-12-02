@@ -69,7 +69,10 @@ test.describe("Clase de prueba pagada", () => {
     const planes = page.getByRole("region", { name: "Planes" });
     await expect(planes.getByRole("heading", { name: "Clase de prueba" })).toBeVisible();
     await expect(planes.getByText("$5.000").first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Comprar clase de prueba ($5.000)" })).toBeVisible();
+    // "Comprar" de la tarjeta lleva a la tienda con el plan de prueba. ("Tu primera clase" solo
+    // aparece si el centro configuró los tips, así que no se usa acá.)
+    const card = planes.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Clase de prueba" }) });
+    await expect(card.getByRole("link", { name: "Comprar" })).toHaveAttribute("href", /^\/panel\/tienda\?plan=/);
     await expect(page.getByText(/clase de prueba gratis|sin costo/i)).toHaveCount(0);
   });
 
