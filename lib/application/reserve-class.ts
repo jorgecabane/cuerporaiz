@@ -35,6 +35,8 @@ import { getEmailBranding } from "@/lib/email/branding";
 import { getBaseUrl } from "@/lib/utils/base-url";
 import { formatMinutesAsShortSpanish } from "@/lib/domain/center-policy";
 import { notifyWaitlistOnSpotFreed } from "./notify-waitlist-on-spot-freed";
+import { cappedPlanMessage, findUsableLivePlans } from "./usable-live-plans";
+import { DEFAULT_TIMEZONE } from "@/lib/datetime/center-timezone";
 
 function toReservationDto(r: Reservation, liveClassDto?: LiveClassDto): ReservationDto {
   return {
@@ -233,12 +235,16 @@ export async function reserveClassUseCase(
   let selectedPlan: Awaited<ReturnType<typeof userPlanRepository.findActiveByUserAndCenter>>[number] | null = null;
   if (!isTrialEligible) {
     const activePlans = await userPlanRepository.findActiveByUserAndCenter(userId, centerId);
-    const livePlans = [];
-    for (const up of activePlans) {
-      if (!isUserPlanUsable(up)) continue;
-      const plan = await planRepository.findById(up.planId);
-      if (!plan) continue;
-      if (plan.type === "LIVE") livePlans.push(up);
+    const timeZone = center?.timezone ?? DEFAULT_TIMEZONE;
+    const { usable: livePlans, capped } = await findUsableLivePlans(activePlans, liveClass.startsAt, timeZone);
+
+    const cappedPick = capped.find((c) => c.userPlan.id === userPlanId) ?? (livePlans.length === 0 ? capped[0] : undefined);
+    if (cappedPick) {
+      return {
+        success: false,
+        code: "PLAN_LIMIT_REACHED",
+        message: cappedPlanMessage(cappedPick, timeZone, { onBehalfOfStudent }),
+      };
     }
 
     if (livePlans.length === 0) {

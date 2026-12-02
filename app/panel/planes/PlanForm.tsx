@@ -59,6 +59,7 @@ const TYPE_OPTIONS: { value: PlanType; label: string; hint: string }[] = [
 type PlanFormProps =
   | {
       mode: "create";
+      liveLabel: string;
       slugError?: boolean;
       categories?: OnDemandCategory[];
       initialQuotas?: never;
@@ -66,13 +67,15 @@ type PlanFormProps =
     }
   | {
       mode: "edit";
+      liveLabel: string;
       plan: Plan;
       slugError?: boolean;
       categories?: OnDemandCategory[];
       initialQuotas?: { categoryId: string; maxLessons: number }[];
     };
 
-export function PlanForm({ mode, plan, slugError, categories = [], initialQuotas = [] }: PlanFormProps) {
+export function PlanForm({ mode, plan, liveLabel, slugError, categories = [], initialQuotas = [] }: PlanFormProps) {
+  const typeOptions = TYPE_OPTIONS.map((o) => (o.value === "LIVE" ? { ...o, label: liveLabel } : o));
   const [isPending, startTransition] = useTransition();
 
   // Create-only state for auto-slug
@@ -135,6 +138,7 @@ export function PlanForm({ mode, plan, slugError, categories = [], initialQuotas
     const maxReservations = usesLimitVal === "limited" ? parseOptionalInt(formData.get("maxReservationsCount")) : null;
     const maxReservationsPerDay = parseOptionalInt(formData.get("maxReservationsPerDay"));
     const maxReservationsPerWeek = parseOptionalInt(formData.get("maxReservationsPerWeek"));
+    const maxReservationsPerMonth = parseOptionalInt(formData.get("maxReservationsPerMonth"));
     const quotasRaw = (formData.get("quotas") as string) ?? "[]";
     let quotas: { categoryId: string; maxLessons: number }[] = [];
     try { quotas = JSON.parse(quotasRaw); } catch { quotas = []; }
@@ -152,8 +156,10 @@ export function PlanForm({ mode, plan, slugError, categories = [], initialQuotas
       billingMode: billingModeVal ?? undefined,
       recurringDiscountPercent,
       maxReservations: usesLimitVal === "unlimited" ? null : (maxReservations ?? undefined),
-      maxReservationsPerDay: maxReservationsPerDay ?? undefined,
-      maxReservationsPerWeek: maxReservationsPerWeek ?? undefined,
+      // null (campo vacío) borra el tope al editar.
+      maxReservationsPerDay,
+      maxReservationsPerWeek,
+      maxReservationsPerMonth,
       isPopular,
       quotas: type === "ON_DEMAND" ? quotas : undefined,
     };
@@ -275,7 +281,7 @@ export function PlanForm({ mode, plan, slugError, categories = [], initialQuotas
           onChange={(e) => setPlanType(e.target.value as PlanType)}
           className={inputClass}
         >
-          {TYPE_OPTIONS.map((opt) => (
+          {typeOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>
@@ -444,7 +450,10 @@ export function PlanForm({ mode, plan, slugError, categories = [], initialQuotas
               Límites para que no consuman todo de una. Ej. 8 veces al mes, máx 4 por semana.
             </p>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <p id="maxReservationsPerMonth-help" className="text-xs text-[var(--color-text-muted)]">
+            &quot;Por mes&quot; cuenta desde la fecha de compra (en un trimestral: 3 meses), y se alarga si el plan se congela.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label htmlFor="maxReservationsPerDay" className="block text-xs text-[var(--color-text-muted)] mb-0.5">
                 Máx por día
@@ -470,6 +479,21 @@ export function PlanForm({ mode, plan, slugError, categories = [], initialQuotas
                 min={1}
                 placeholder="ej. 4"
                 defaultValue={mode === "edit" ? (plan.maxReservationsPerWeek ?? "") : undefined}
+                className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]"
+              />
+            </div>
+            <div>
+              <label htmlFor="maxReservationsPerMonth" className="block text-xs text-[var(--color-text-muted)] mb-0.5">
+                Máx por mes
+              </label>
+              <input
+                id="maxReservationsPerMonth"
+                name="maxReservationsPerMonth"
+                type="number"
+                min={1}
+                placeholder="ej. 12"
+                aria-describedby="maxReservationsPerMonth-help"
+                defaultValue={mode === "edit" ? (plan.maxReservationsPerMonth ?? "") : undefined}
                 className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]"
               />
             </div>

@@ -28,6 +28,7 @@ model Center {
   allowTrialClassPerPerson       Boolean  @default(true) // una clase de prueba por persona
   showClassRosterToStudents      Boolean  @default(false) // alumno ve quién más tiene cupo confirmado en la misma clase
   planExpiringNoticeDays         Int      @default(7) // días antes del vencimiento para avisar "vence pronto" (pantalla y correo)
+  liveModalityLabel              LiveModalityLabel @default(LIVE) // cómo se nombran los planes LIVE ante el alumno
   calendarStartHour              Int      @default(7) // hora de inicio del calendario semanal
   calendarEndHour                Int      @default(22) // hora de fin del calendario semanal
   calendarWeekStartDay           Int      @default(1) // 0=domingo, 1=lunes (ISO)
@@ -271,6 +272,7 @@ model UserPlan {
   reservations   Reservation[]
   manualPayments ManualPayment[]
   lessonUnlocks  LessonUnlock[]
+  freezes        UserPlanFreeze[]
 
   @@index([userId, centerId])
   @@index([userId, centerId, status])
@@ -501,6 +503,25 @@ enum BillingMode {
 }
 
 // Vigencia por período (1 período = mensual, trimestral, etc.)
+/// Historial de congelamientos de un UserPlan (para alargar el mes activo en que se congeló).
+model UserPlanFreeze {
+  id         String    @id @default(cuid())
+  userPlanId String
+  frozenAt   DateTime
+  unfrozenAt DateTime?
+
+  userPlan UserPlan @relation(fields: [userPlanId], references: [id], onDelete: Cascade)
+
+  @@index([userPlanId])
+}
+
+enum LiveModalityLabel {
+  PRESENTIAL // Presencial
+  ONLINE // Online
+  HYBRID // Presencial y online
+  LIVE // En vivo
+}
+
 enum ValidityPeriod {
   MONTHLY // mensual
   QUARTERLY // trimestral
@@ -528,6 +549,7 @@ model Plan {
   maxReservations          Int?
   maxReservationsPerDay    Int? // distribución: máx por día
   maxReservationsPerWeek   Int? // distribución: máx por semana (ej. 8/mes, máx 4/semana)
+  maxReservationsPerMonth  Int? // distribución: máx por mes activo del plan (ver lib/domain/plan-limits.ts)
   // Ciclo de vida
   archivedAt               DateTime? // si no null, el plan está deshabilitado (no se muestra en tienda)
   sortOrder                Int             @default(0) // menor primero; orden manual del admin

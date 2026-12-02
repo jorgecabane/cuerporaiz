@@ -134,29 +134,49 @@ export const userPlanRepository: IUserPlanRepository = {
   },
 
   async freeze(id: string, reason: string, frozenUntil: Date | null) {
-    const r = await prisma.userPlan.update({
-      where: { id },
-      data: {
-        status: "FROZEN" as unknown as PrismaUserPlanStatus,
-        frozenAt: new Date(),
-        frozenUntil,
-        freezeReason: reason,
-      },
-    });
+    const now = new Date();
+    const [r] = await prisma.$transaction([
+      prisma.userPlan.update({
+        where: { id },
+        data: {
+          status: "FROZEN" as unknown as PrismaUserPlanStatus,
+          frozenAt: now,
+          frozenUntil,
+          freezeReason: reason,
+        },
+      }),
+      prisma.userPlanFreeze.create({ data: { userPlanId: id, frozenAt: now } }),
+    ]);
     return toDomain(r);
   },
 
   async unfreeze(id: string, validUntil: Date | null) {
-    const r = await prisma.userPlan.update({
-      where: { id },
-      data: {
-        status: "ACTIVE" as unknown as PrismaUserPlanStatus,
-        validUntil,
-        unfrozenAt: new Date(),
-        frozenUntil: null,
-        freezeReason: null,
-      },
-    });
+    const now = new Date();
+    const [r] = await prisma.$transaction([
+      prisma.userPlan.update({
+        where: { id },
+        data: {
+          status: "ACTIVE" as unknown as PrismaUserPlanStatus,
+          validUntil,
+          unfrozenAt: now,
+          frozenUntil: null,
+          freezeReason: null,
+        },
+      }),
+      // Sin fila abierta (planes congelados antes del historial) no actualiza nada.
+      prisma.userPlanFreeze.updateMany({
+        where: { userPlanId: id, unfrozenAt: null },
+        data: { unfrozenAt: now },
+      }),
+    ]);
     return toDomain(r);
+  },
+
+  async findFreezes(userPlanId: string) {
+    return prisma.userPlanFreeze.findMany({
+      where: { userPlanId },
+      select: { frozenAt: true, unfrozenAt: true },
+      orderBy: { frozenAt: "asc" },
+    });
   },
 };

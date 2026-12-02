@@ -13,6 +13,7 @@ import {
   MAX_PLAN_EXPIRING_NOTICE_DAYS,
   MIN_PLAN_EXPIRING_NOTICE_DAYS,
 } from "@/lib/domain/center-policy";
+import { LIVE_MODALITY_LABELS, type LiveModalityLabel } from "@/lib/domain/store-plans";
 
 type Props = { center: Center };
 
@@ -32,6 +33,7 @@ export function PoliticasForm({ center }: Props) {
         const allowTrialClassPerPerson = formData.get("allowTrialClassPerPerson") === "on";
         const showClassRosterToStudents = formData.get("showClassRosterToStudents") === "on";
         const planExpiringNoticeDays = formData.get("planExpiringNoticeDays");
+        const liveModalityLabel = formData.get("liveModalityLabel");
         const calendarStartHour = formData.get("calendarStartHour");
         const calendarEndHour = formData.get("calendarEndHour");
         const defaultClassDurationMinutes = formData.get("defaultClassDurationMinutes");
@@ -47,6 +49,8 @@ export function PoliticasForm({ center }: Props) {
             allowTrialClassPerPerson,
             showClassRosterToStudents,
             planExpiringNoticeDays: planExpiringNoticeDays ? Number(planExpiringNoticeDays) : undefined,
+            liveModalityLabel:
+              typeof liveModalityLabel === "string" ? (liveModalityLabel as LiveModalityLabel) : undefined,
             calendarStartHour: calendarStartHour != null ? Number(calendarStartHour) : undefined,
             calendarEndHour: calendarEndHour != null ? Number(calendarEndHour) : undefined,
             defaultClassDurationMinutes: defaultClassDurationMinutes != null ? Number(defaultClassDurationMinutes) : undefined,
@@ -116,6 +120,27 @@ export function PoliticasForm({ center }: Props) {
           />
           <p id="planExpiringNoticeDays-help" className="mt-1 text-xs text-[var(--color-text-muted)]">
             El alumno ve &quot;Vence pronto&quot; en su plan y recibe un correo con esta anticipación.
+          </p>
+        </div>
+        <div>
+          <label htmlFor="liveModalityLabel" className="block text-sm font-medium text-[var(--color-text)] mb-1">
+            Modalidad de tus clases con profe
+          </label>
+          <select
+            id="liveModalityLabel"
+            name="liveModalityLabel"
+            defaultValue={center.liveModalityLabel}
+            aria-describedby="liveModalityLabel-help"
+            className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-[var(--color-text)]"
+          >
+            {Object.entries(LIVE_MODALITY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <p id="liveModalityLabel-help" className="mt-1 text-xs text-[var(--color-text-muted)]">
+            Así se muestran tus planes en la tienda (por ejemplo, &quot;Presencial&quot;).
           </p>
         </div>
         <div className="flex items-center gap-2">

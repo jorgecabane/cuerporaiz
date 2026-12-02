@@ -19,6 +19,7 @@ function toDomain(p: {
   maxReservations: number | null;
   maxReservationsPerDay: number | null;
   maxReservationsPerWeek: number | null;
+  maxReservationsPerMonth: number | null;
   archivedAt: Date | null;
   sortOrder: number;
   isPopular: boolean;
@@ -39,6 +40,7 @@ function toDomain(p: {
     maxReservations: p.maxReservations,
     maxReservationsPerDay: p.maxReservationsPerDay,
     maxReservationsPerWeek: p.maxReservationsPerWeek,
+    maxReservationsPerMonth: p.maxReservationsPerMonth,
     archivedAt: p.archivedAt,
     sortOrder: p.sortOrder,
     isPopular: p.isPopular,
@@ -94,6 +96,7 @@ export const planRepository: IPlanRepository = {
         maxReservations: data.maxReservations ?? null,
         maxReservationsPerDay: data.maxReservationsPerDay ?? null,
         maxReservationsPerWeek: data.maxReservationsPerWeek ?? null,
+        maxReservationsPerMonth: data.maxReservationsPerMonth ?? null,
         ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
         ...(data.isPopular !== undefined && { isPopular: data.isPopular }),
       },
@@ -120,6 +123,7 @@ export const planRepository: IPlanRepository = {
         ...(data.maxReservations !== undefined && { maxReservations: data.maxReservations }),
         ...(data.maxReservationsPerDay !== undefined && { maxReservationsPerDay: data.maxReservationsPerDay }),
         ...(data.maxReservationsPerWeek !== undefined && { maxReservationsPerWeek: data.maxReservationsPerWeek }),
+        ...(data.maxReservationsPerMonth !== undefined && { maxReservationsPerMonth: data.maxReservationsPerMonth }),
         ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
         ...(data.isPopular !== undefined && { isPopular: data.isPopular }),
       },

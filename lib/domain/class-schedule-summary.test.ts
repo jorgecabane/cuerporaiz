@@ -30,4 +30,17 @@ describe("summarizeScheduleByDiscipline", () => {
     );
     expect(result.get("d")).toBe("Lunes 23:30");
   });
+
+  it("ordena por día de la semana y después por hora (no solo por hora)", () => {
+    const result = summarizeScheduleByDiscipline(
+      [
+        { disciplineId: "v", startsAt: new Date("2026-12-02T10:00:00Z") }, // mié 07:00
+        { disciplineId: "v", startsAt: new Date("2026-12-04T21:30:00Z") }, // vie 18:30
+        { disciplineId: "v", startsAt: new Date("2026-12-02T22:00:00Z") }, // mié 19:00
+        { disciplineId: "v", startsAt: new Date("2026-12-01T22:30:00Z") }, // mar 19:30
+      ],
+      TZ
+    );
+    expect(result.get("v")).toBe("Martes 19:30 · Miércoles 07:00 · Miércoles 19:00 · Viernes 18:30");
+  });
 });

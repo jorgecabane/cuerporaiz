@@ -39,12 +39,11 @@ type PlanRow = {
 };
 
 const TYPE_LABELS: Record<string, string> = {
-  LIVE: "En vivo",
   ON_DEMAND: "Biblioteca virtual",
   MEMBERSHIP_ON_DEMAND: "Membresía biblioteca virtual",
 };
 
-export function PlanesSortableList({ initialPlans }: { initialPlans: PlanRow[] }) {
+export function PlanesSortableList({ initialPlans, liveLabel }: { initialPlans: PlanRow[]; liveLabel: string }) {
   const [items, setItems] = useState<PlanRow[]>(initialPlans);
   const [, startTransition] = useTransition();
 
@@ -82,7 +81,7 @@ export function PlanesSortableList({ initialPlans }: { initialPlans: PlanRow[] }
       <SortableContext items={items.map((p) => p.id)} strategy={verticalListSortingStrategy}>
         <ul className="space-y-3">
           {items.map((plan) => (
-            <SortablePlanRow key={plan.id} plan={plan} />
+            <SortablePlanRow key={plan.id} plan={plan} liveLabel={liveLabel} />
           ))}
         </ul>
       </SortableContext>
@@ -90,7 +89,7 @@ export function PlanesSortableList({ initialPlans }: { initialPlans: PlanRow[] }
   );
 }
 
-function SortablePlanRow({ plan }: { plan: PlanRow }) {
+function SortablePlanRow({ plan, liveLabel }: { plan: PlanRow; liveLabel: string }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: plan.id,
   });
@@ -126,7 +125,7 @@ function SortablePlanRow({ plan }: { plan: PlanRow }) {
           )}
         </div>
         <p className="text-sm text-[var(--color-text-muted)]">
-          {TYPE_LABELS[plan.type] ?? plan.type} · {plan.slug} ·{" "}
+          {plan.type === "LIVE" ? liveLabel : (TYPE_LABELS[plan.type] ?? plan.type)} · {plan.slug} ·{" "}
           {formatMoney(plan.amountCents, plan.currency)}
         </p>
       </div>

@@ -1,7 +1,8 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { isAdminRole } from "@/lib/domain/role";
-import { onDemandCategoryRepository } from "@/lib/adapters/db";
+import { centerRepository, onDemandCategoryRepository } from "@/lib/adapters/db";
+import { liveModalityLabel } from "@/lib/domain/store-plans";
 import { Button } from "@/components/ui/Button";
 import { PlanForm } from "../PlanForm";
 
@@ -17,7 +18,10 @@ export default async function PanelPlanesNuevoPage({
   const centerId = session.user.centerId!;
   const { error } = await searchParams;
 
-  const categories = await onDemandCategoryRepository.findByCenterId(centerId);
+  const [categories, center] = await Promise.all([
+    onDemandCategoryRepository.findByCenterId(centerId),
+    centerRepository.findById(centerId),
+  ]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
@@ -28,7 +32,12 @@ export default async function PanelPlanesNuevoPage({
         Crea un plan de pago (pack o membresía) para este centro.
       </p>
       <div className="rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-md)]">
-        <PlanForm mode="create" slugError={error === "slug"} categories={categories} />
+        <PlanForm
+          mode="create"
+          liveLabel={liveModalityLabel(center?.liveModalityLabel)}
+          slugError={error === "slug"}
+          categories={categories}
+        />
       </div>
       <div className="mt-6">
         <Button href="/panel/planes" variant="secondary">
