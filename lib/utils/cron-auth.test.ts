@@ -20,4 +20,10 @@ describe("isCronAuthorized", () => {
   it("rechaza un secreto distinto", () => {
     expect(isCronAuthorized(req("Bearer otro"))).toBe(false);
   });
+
+  it("sin CRON_SECRET configurado rechaza todo, incluso 'Bearer undefined'", () => {
+    delete process.env.CRON_SECRET;
+    expect(isCronAuthorized(req("Bearer undefined"))).toBe(false);
+    expect(isCronAuthorized(req())).toBe(false);
+  });
 });
