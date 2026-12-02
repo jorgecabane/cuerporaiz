@@ -13,19 +13,30 @@ export type CappedPlan = {
 /**
  * Planes LIVE con los que se puede reservar una clase. Separa los que ya alcanzaron
  * su tope por día/semana/mes (ver lib/domain/plan-limits.ts). Los planes sin topes
- * no agregan queries.
+ * no agregan queries. La clase de prueba comprada (`isTrial`) solo cuenta en clases que aceptan prueba.
  */
 export async function findUsableLivePlans(
   activePlans: ActivePlan[],
-  classStartsAt: Date,
+  liveClass: { startsAt: Date; acceptsTrialReservations: boolean },
   timeZone: string,
-): Promise<{ usable: ActivePlan[]; capped: CappedPlan[] }> {
+): Promise<{ usable: ActivePlan[]; capped: CappedPlan[]; trialIds: Set<string>; trialWrongClass: boolean }> {
+  const classStartsAt = liveClass.startsAt;
   const usable: ActivePlan[] = [];
   const capped: CappedPlan[] = [];
+  const trialIds = new Set<string>();
+  let trialWrongClass = false;
   for (const up of activePlans) {
     if (!isUserPlanUsable(up)) continue;
     const plan = await planRepository.findById(up.planId);
     if (plan?.type !== "LIVE") continue;
+    // La clase de prueba comprada solo sirve en clases que aceptan prueba.
+    if (plan.isTrial) {
+      if (!liveClass.acceptsTrialReservations) {
+        trialWrongClass = true;
+        continue;
+      }
+      trialIds.add(up.id);
+    }
     const limits = {
       perDay: plan.maxReservationsPerDay ?? null,
       perWeek: plan.maxReservationsPerWeek ?? null,
@@ -51,7 +62,7 @@ export async function findUsableLivePlans(
     if (limit.ok) usable.push(up);
     else capped.push({ userPlan: up, planName: plan.name, limit });
   }
-  return { usable, capped };
+  return { usable, capped, trialIds, trialWrongClass };
 }
 
 export function cappedPlanMessage(

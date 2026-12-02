@@ -81,6 +81,14 @@ export const reservationRepository: IReservationRepository = {
     return rows.map((r) => ({ classStartsAt: r.liveClass.startsAt, status: r.status }));
   },
 
+  async existsForUserInCenter(userId: string, centerId: string) {
+    const found = await prisma.reservation.findFirst({
+      where: { userId, liveClass: { centerId } },
+      select: { id: true },
+    });
+    return found !== null;
+  },
+
   async hasTrialReservation(userId: string, centerId: string) {
     // "Ya usó su trial" = tiene alguna reserva con isTrial=true en el centro,
     // en cualquier estado que cuente como consumido: CONFIRMED, ATTENDED,

@@ -26,6 +26,7 @@ import { runAfterResponse } from "@/lib/utils/run-after-response";
 import { notifyWaitlistOnSpotFreed } from "./notify-waitlist-on-spot-freed";
 import { sendSecurityAlert } from "./security-alerts";
 import { getBaseUrl } from "@/lib/utils/base-url";
+import { isFirstTimer } from "./trial-class";
 
 const paymentProvider: IPaymentProvider = mercadoPagoPaymentAdapter;
 
@@ -106,6 +107,9 @@ export async function createPendingOrderForPlan(
   const plan = await planRepository.findById(input.planId);
   if (!plan || plan.centerId !== center.id) {
     return { success: false, error: "Plan no encontrado" };
+  }
+  if (plan.isTrial && !(await isFirstTimer(input.userId, center.id))) {
+    return { success: false, error: "La clase de prueba es solo para tu primera vez en el centro." };
   }
 
   const externalRef = `ord_${crypto.randomUUID()}`;

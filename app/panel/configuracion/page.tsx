@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { isAdminRole } from "@/lib/domain/role";
 import { centerRepository } from "@/lib/adapters/db";
 import { PoliticasForm } from "./PoliticasForm";
+import { getTrialOffer } from "@/lib/application/trial-class";
 import { Button } from "@/components/ui/Button";
 
 export default async function PanelConfiguracionPage() {
@@ -23,7 +24,7 @@ export default async function PanelConfiguracionPage() {
         Configura las políticas de reserva, no-show, y las preferencias del calendario.
       </p>
       <div className="rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-md)]">
-        <PoliticasForm center={center} />
+        <PoliticasForm center={center} trialPriceCents={(await getTrialOffer(centerId))?.amountCents ?? 0} />
       </div>
       <div className="mt-8">
         <Button href="/panel" variant="secondary">

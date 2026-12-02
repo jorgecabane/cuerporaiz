@@ -30,6 +30,7 @@ export interface Plan {
   sortOrder: number;
   /** Destaca el plan con un badge en la tienda. */
   isPopular: boolean;
+  isTrial: boolean;
 }
 
 export interface PlanCreateInput {
@@ -49,6 +50,7 @@ export interface PlanCreateInput {
   maxReservationsPerMonth?: number | null;
   sortOrder?: number;
   isPopular?: boolean;
+  isTrial?: boolean;
 }
 
 export interface PlanUpdateInput {
@@ -68,6 +70,7 @@ export interface PlanUpdateInput {
   maxReservationsPerMonth?: number | null;
   sortOrder?: number;
   isPopular?: boolean;
+  isTrial?: boolean;
 }
 
 export interface FindPlansOptions {

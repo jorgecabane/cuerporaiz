@@ -13,6 +13,7 @@ import { liveModalityLabel } from "@/lib/domain/store-plans";
 import { formatMinutesAsShortSpanish } from "@/lib/domain/center-policy";
 import { getDefaultCenter } from "@/lib/server/default-center";
 import { serializePlan } from "@/app/panel/tienda/serialize-plan";
+import { publicTrialCta } from "@/lib/domain/trial-cta";
 
 export const revalidate = 600;
 
@@ -65,7 +66,7 @@ export default async function HorariosPage() {
         }))}
       />
       <PlansSection plans={plans.filter((p) => p.type === "LIVE").map((p) => serializePlan(p))} liveLabel={modality} />
-      <FirstClassSection lines={splitLines(siteConfig?.firstClassInfo)} />
+      <FirstClassSection lines={splitLines(siteConfig?.firstClassInfo)} trialCta={publicTrialCta(plans)} />
     </div>
   );
 }

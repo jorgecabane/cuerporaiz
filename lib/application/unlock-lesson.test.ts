@@ -51,6 +51,7 @@ function makePlan(overrides: Partial<Plan> = {}): Plan {
     archivedAt: null,
     sortOrder: 0,
     isPopular: false,
+    isTrial: false,
     ...overrides,
   };
 }

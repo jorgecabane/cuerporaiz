@@ -36,6 +36,8 @@ import { getBaseUrl } from "@/lib/utils/base-url";
 import { formatMinutesAsShortSpanish } from "@/lib/domain/center-policy";
 import { notifyWaitlistOnSpotFreed } from "./notify-waitlist-on-spot-freed";
 import { cappedPlanMessage, findUsableLivePlans } from "./usable-live-plans";
+import { getTrialOffer, isFirstTimer, type TrialOffer } from "./trial-class";
+import type { TrialCta } from "@/lib/domain/trial-cta";
 import { DEFAULT_TIMEZONE } from "@/lib/datetime/center-timezone";
 
 function toReservationDto(r: Reservation, liveClassDto?: LiveClassDto): ReservationDto {
@@ -160,6 +162,8 @@ export async function reserveClassUseCase(
   // Política: bookBeforeMinutes
   const center = await centerRepository.findById(centerId);
   let isTrialEligible = false;
+  // Modo pagado: existe el plan de prueba (Configuración). Se consulta solo si hace falta.
+  let trialOffer: TrialOffer | null = null;
   if (center) {
     const minutesUntilClass =
       (liveClass.startsAt.getTime() - Date.now()) / (1000 * 60);
@@ -188,12 +192,14 @@ export async function reserveClassUseCase(
     }
 
     // Política: allowTrialClassPerPerson (1 clase de prueba por persona por centro)
-    // Si la clase es de prueba y el usuario aún no la usó, permite reservar sin plan activo.
+    // Gratis (sin plan): solo en modo gratis y para quien viene por primera vez.
+    // En modo pagado la prueba se compra como un plan y entra por el camino de planes.
     // Excepción: clientes marcados como migrados de otra plataforma no tienen derecho a clase de prueba.
     // Si el usuario ya tiene un plan LIVE activo, prefiere usarlo en vez del trial.
     if (liveClass.acceptsTrialReservations && center.allowTrialClassPerPerson) {
       const hasUsableLive = await hasUsableLivePlan(userId, centerId);
-      if (!hasUsableLive) {
+      if (!hasUsableLive) trialOffer = await getTrialOffer(centerId);
+      if (!hasUsableLive && !trialOffer) {
         const membership = await userRepository.findMembership(userId, centerId);
         if (membership?.isLegacyClient) {
           return {
@@ -210,7 +216,7 @@ export async function reserveClassUseCase(
             message: "Ya utilizaste tu clase de prueba en este centro",
           };
         }
-        isTrialEligible = true;
+        isTrialEligible = await isFirstTimer(userId, centerId);
       }
     }
   }
@@ -233,10 +239,16 @@ export async function reserveClassUseCase(
 
   // Validar plan activo tipo Live (se omite cuando es una clase de prueba elegible).
   let selectedPlan: Awaited<ReturnType<typeof userPlanRepository.findActiveByUserAndCenter>>[number] | null = null;
+  let trialPlanIds = new Set<string>();
   if (!isTrialEligible) {
     const activePlans = await userPlanRepository.findActiveByUserAndCenter(userId, centerId);
     const timeZone = center?.timezone ?? DEFAULT_TIMEZONE;
-    const { usable: livePlans, capped } = await findUsableLivePlans(activePlans, liveClass.startsAt, timeZone);
+    const { usable: livePlans, capped, trialIds, trialWrongClass } = await findUsableLivePlans(
+      activePlans,
+      liveClass,
+      timeZone
+    );
+    trialPlanIds = trialIds;
 
     const cappedPick = capped.find((c) => c.userPlan.id === userPlanId) ?? (livePlans.length === 0 ? capped[0] : undefined);
     if (cappedPick) {
@@ -247,7 +259,22 @@ export async function reserveClassUseCase(
       };
     }
 
+    if (livePlans.length === 0 && trialWrongClass) {
+      return {
+        success: false,
+        code: "TRIAL_PLAN_WRONG_CLASS",
+        message: "Tu clase de prueba sirve solo en las clases marcadas como clase de prueba.",
+      };
+    }
+
     if (livePlans.length === 0) {
+      if (trialOffer && (await isFirstTimer(userId, centerId))) {
+        return {
+          success: false,
+          code: "NO_ACTIVE_PLAN",
+          message: "Para reservar, primero compra tu clase de prueba en Planes.",
+        };
+      }
       return { success: false, code: "NO_ACTIVE_PLAN", message: await explainNoUsablePlan(activePlans, center?.timezone, onBehalfOfStudent) };
     }
 
@@ -281,18 +308,26 @@ export async function reserveClassUseCase(
     }
   }
 
+  const isTrial = isTrialEligible || (selectedPlan !== null && trialPlanIds.has(selectedPlan.id));
+  if (isTrial && liveClass.trialCapacity != null) {
+    const trialsTaken = await liveClassRepository.countConfirmedTrialReservations(liveClassId);
+    if (trialsTaken >= liveClass.trialCapacity) {
+      return { success: false, code: "TRIAL_FULL", message: "Ya no quedan cupos de prueba en esta clase." };
+    }
+  }
+
   // Reusa la fila cancelada si existe: @@unique([userId, liveClassId]) impide
   // crear una segunda reserva del mismo alumno para la misma clase.
   const reservation = existing
     ? await reservationRepository.reactivate(existing.id, {
         userPlanId: selectedPlan?.id ?? null,
-        isTrial: isTrialEligible,
+        isTrial,
       })
     : await reservationRepository.create({
         userId,
         liveClassId,
         userPlanId: selectedPlan?.id ?? null,
-        isTrial: isTrialEligible,
+        isTrial,
       });
 
   // Descontar clase del plan (solo si hay plan asignado y tiene límite)
@@ -675,34 +710,21 @@ export async function listMyReservationsPaginated(
 }
 
 /**
- * Indica si se debe mostrar el CTA "Puedes reservar una clase de prueba gratis".
- * Condiciones: centro permite trial, usuario nunca reservó en el centro, y hay al menos
- * una clase futura con acceptsTrialReservations y cupos disponibles.
+ * CTA de clase de prueba para el alumno: comprarla (modo pagado), reservarla (ya la compró)
+ * o reservarla gratis (modo gratis, si hay clases de prueba con cupo). null = no mostrar.
  */
-export async function canShowTrialCta(
-  userId: string,
-  centerId: string
-): Promise<boolean> {
-  const center = await centerRepository.findById(centerId);
-  if (!center?.allowTrialClassPerPerson) return false;
-
-  // Clientes migrados de otra plataforma no ven el CTA de clase de prueba.
-  const membership = await userRepository.findMembership(userId, centerId);
-  if (membership?.isLegacyClient) return false;
-
-  const { total: reservationCount } =
-    await reservationRepository.findByUserIdAndCenterPaginated(userId, {
-      centerId,
-      limit: 1,
-      offset: 0,
-    });
-  if (reservationCount > 0) return false;
+export async function getTrialCta(userId: string, centerId: string): Promise<TrialCta | null> {
+  if (await hasUsableTrialPlan(userId, centerId)) return { kind: "book" };
+  if (!(await isFirstTimer(userId, centerId))) return null;
+  const offer = await getTrialOffer(centerId);
+  if (offer) return { kind: "buy", ...offer };
 
   const trialClasses = (await liveClassRepository.findByCenterId(centerId, new Date())).filter(
     (c) => c.acceptsTrialReservations
   );
   const confirmedById = await liveClassRepository.countConfirmedByLiveClassIds(trialClasses.map((c) => c.id));
-  return trialClasses.some((c) => c.maxCapacity - (confirmedById.get(c.id) ?? 0) > 0);
+  const hasSpots = trialClasses.some((c) => c.maxCapacity - (confirmedById.get(c.id) ?? 0) > 0);
+  return hasSpots ? { kind: "free" } : null;
 }
 
 /**
@@ -715,14 +737,18 @@ export async function isUserTrialEligible(
   userId: string,
   centerId: string
 ): Promise<boolean> {
-  const center = await centerRepository.findById(centerId);
-  if (!center?.allowTrialClassPerPerson) return false;
-  const membership = await userRepository.findMembership(userId, centerId);
-  if (membership?.isLegacyClient) return false;
-  const hasTrial = await reservationRepository.hasTrialReservation(userId, centerId);
-  if (hasTrial) return false;
-  if (await hasUsableLivePlan(userId, centerId)) return false;
-  return true;
+  // Ve las clases "de prueba" quien viene por primera vez o ya compró su clase de prueba.
+  return (await hasUsableTrialPlan(userId, centerId)) || (await isFirstTimer(userId, centerId));
+}
+
+/** Tiene una clase de prueba comprada y sin usar. */
+async function hasUsableTrialPlan(userId: string, centerId: string): Promise<boolean> {
+  const activePlans = await userPlanRepository.findActiveByUserAndCenter(userId, centerId);
+  for (const up of activePlans) {
+    if (!isUserPlanUsable(up)) continue;
+    if ((await planRepository.findById(up.planId))?.isTrial) return true;
+  }
+  return false;
 }
 
 /**

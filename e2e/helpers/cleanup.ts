@@ -2229,3 +2229,17 @@ export async function getUserPlanFreezes(
     orderBy: { frozenAt: "asc" },
   });
 }
+
+/** Deja el centro en modo "clase de prueba gratis": borra el plan de prueba y lo que cuelga de él. */
+export async function removeTrialPlan(centerSlug: string): Promise<void> {
+  const prisma = await getPrisma();
+  if (!prisma) return;
+  const plans = await prisma.plan.findMany({ where: { isTrial: true, center: { slug: centerSlug } } });
+  for (const plan of plans) {
+    const userPlans = await prisma.userPlan.findMany({ where: { planId: plan.id }, select: { id: true } });
+    await prisma.reservation.deleteMany({ where: { userPlanId: { in: userPlans.map((u) => u.id) } } });
+    await prisma.userPlan.deleteMany({ where: { planId: plan.id } });
+    await prisma.order.deleteMany({ where: { planId: plan.id } });
+    await prisma.plan.delete({ where: { id: plan.id } });
+  }
+}

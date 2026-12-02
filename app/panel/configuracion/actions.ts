@@ -13,6 +13,7 @@ import {
   MIN_PLAN_EXPIRING_NOTICE_DAYS,
 } from "@/lib/domain/center-policy";
 import { LIVE_MODALITY_LABELS } from "@/lib/domain/store-plans";
+import { setTrialPrice } from "@/lib/application/trial-class";
 
 export async function updateCenterPolicies(
   centerId: string,
@@ -52,5 +53,16 @@ export async function updateCenterPolicies(
   }
   await centerRepository.updatePolicies(centerId, data);
   revalidatePath("/panel/configuracion");
+  return {};
+}
+
+/** Precio de la clase de prueba: 0 = gratis; > 0 = se vende como plan de 1 clase (ver trial-class.ts). */
+export async function updateTrialPrice(centerId: string, amountCents: number): Promise<{ error?: string }> {
+  const session = await auth();
+  if (!session?.user || !isAdminRole(session.user.role)) redirect("/auth/login");
+  if (session.user.centerId !== centerId) redirect("/panel");
+  const result = await setTrialPrice(centerId, amountCents);
+  if (result.error) return result;
+  for (const path of ["/", "/horarios", "/panel/tienda", "/panel/planes", "/panel/configuracion"]) revalidatePath(path);
   return {};
 }

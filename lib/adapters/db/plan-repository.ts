@@ -23,6 +23,7 @@ function toDomain(p: {
   archivedAt: Date | null;
   sortOrder: number;
   isPopular: boolean;
+  isTrial: boolean;
 }): Plan {
   return {
     id: p.id,
@@ -44,6 +45,7 @@ function toDomain(p: {
     archivedAt: p.archivedAt,
     sortOrder: p.sortOrder,
     isPopular: p.isPopular,
+    isTrial: p.isTrial,
   };
 }
 
@@ -99,6 +101,7 @@ export const planRepository: IPlanRepository = {
         maxReservationsPerMonth: data.maxReservationsPerMonth ?? null,
         ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
         ...(data.isPopular !== undefined && { isPopular: data.isPopular }),
+        ...(data.isTrial !== undefined && { isTrial: data.isTrial }),
       },
     });
     return toDomain(p);
@@ -126,6 +129,7 @@ export const planRepository: IPlanRepository = {
         ...(data.maxReservationsPerMonth !== undefined && { maxReservationsPerMonth: data.maxReservationsPerMonth }),
         ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
         ...(data.isPopular !== undefined && { isPopular: data.isPopular }),
+        ...(data.isTrial !== undefined && { isTrial: data.isTrial }),
       },
     });
     return toDomain(updated);

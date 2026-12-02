@@ -161,7 +161,7 @@ async function promoteClass(params: {
     liveClass.centerId
   );
   const timeZone = center.timezone ?? DEFAULT_TIMEZONE;
-  const { usable: livePlans, capped } = await findUsableLivePlans(activePlans, liveClass.startsAt, timeZone);
+  const { usable: livePlans, capped } = await findUsableLivePlans(activePlans, liveClass, timeZone);
   const cappedPick =
     capped.find((c) => c.userPlan.id === params.userPlanId) ?? (livePlans.length === 0 ? capped[0] : undefined);
   if (cappedPick) {

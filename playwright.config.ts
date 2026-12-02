@@ -44,7 +44,7 @@ export default defineConfig({
             storageState: ".auth/admin.json",
           },
           dependencies: ["setup"],
-          testIgnore: /auth\.(student|instructor)\.setup\.ts|.*student.*\.spec\.ts|.*instructor.*\.spec\.ts/,
+          testIgnore: /auth\.(student|instructor)\.setup\.ts|.*student.*\.spec\.ts|.*instructor.*\.spec\.ts|.*\.exclusive\.spec\.ts/,
         },
         {
           name: "setup-instructor",
@@ -75,6 +75,18 @@ export default defineConfig({
           testMatch: /.*student.*\.spec\.ts/,
           testIgnore: /auth\.(setup|student\.setup)\.ts/,
         },
+
+        // Specs que cambian ajustes de TODO el centro e2e (ej. precio de la clase de prueba):
+        // corren solos, después de los demás, para no romper specs en paralelo.
+        {
+          name: "chromium-exclusive",
+          use: {
+            ...devices["Desktop Chrome"],
+            storageState: ".auth/admin.json",
+          },
+          dependencies: ["chromium", "chromium-instructor", "chromium-student"],
+          testMatch: /.*\.exclusive\.spec\.ts/,
+        },
       ];
     }
 
@@ -88,7 +100,7 @@ export default defineConfig({
           storageState: ".auth/admin.json",
         },
         dependencies: ["setup"],
-        testIgnore: /auth\.(student|instructor)\.setup\.ts|.*student.*\.spec\.ts|.*instructor.*\.spec\.ts/,
+        testIgnore: /auth\.(student|instructor)\.setup\.ts|.*student.*\.spec\.ts|.*instructor.*\.spec\.ts|.*\.exclusive\.spec\.ts/,
       },
       {
         name: "setup-instructor",
@@ -103,6 +115,17 @@ export default defineConfig({
         dependencies: ["setup-instructor"],
         testMatch: /.*instructor.*\.spec\.ts/,
         testIgnore: /auth\.instructor\.setup\.ts/,
+      },
+      // Specs que cambian ajustes de TODO el centro e2e (ej. precio de la clase de prueba):
+      // corren solos, después de los demás, para no romper specs en paralelo.
+      {
+        name: "chromium-exclusive",
+        use: {
+          ...devices["Desktop Chrome"],
+          storageState: ".auth/admin.json",
+        },
+        dependencies: ["chromium", "chromium-instructor"],
+        testMatch: /.*\.exclusive\.spec\.ts/,
       },
     ];
   })(),

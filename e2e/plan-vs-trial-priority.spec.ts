@@ -13,6 +13,8 @@ import {
   cleanupTier2UserPlan,
   seedTier2ClassWithinBookingWindow,
   ensureTier2DedicatedStudent,
+  cleanupTier2UserPlansForUser,
+  cleanupTier2UserReservations,
 } from "./helpers/cleanup";
 
 /**
@@ -275,6 +277,9 @@ test.describe("Plan-vs-trial priority — matriz completa (6 + 10)", () => {
   test("[6] sin plan + no legacy + clase trial (primera vez) → 201, reserva trial", async () => {
     test.skip(!trialClass, "Sin DB en este worker");
     await resetState({ withPlan: false, legacy: false });
+    // "Primera vez" = nunca tuvo un plan ni una reserva en el centro: borra todo su historial.
+    await cleanupTier2UserReservations({ centerSlug: CENTER_SLUG, userEmail: PVT_EMAIL });
+    await cleanupTier2UserPlansForUser({ centerSlug: CENTER_SLUG, userEmail: PVT_EMAIL });
 
     const res = await pvtReq.post("/api/reservations", {
       data: { liveClassId: trialClass!.id },
@@ -357,7 +362,7 @@ test.describe("Plan-vs-trial priority — matriz completa (6 + 10)", () => {
     expect(body.code).toBe("NO_ACTIVE_PLAN");
   });
 
-  test("[E4] plan LIVE EXPIRED + clase trial → cae al flujo trial (como sin plan)", async ({
+  test("[E4] plan LIVE EXPIRED + clase trial → sin prueba (ya tuvo un plan) → 400 NO_ACTIVE_PLAN", async ({
     request,
   }) => {
     test.skip(!trialClass, "Sin DB en este worker");
@@ -371,16 +376,16 @@ test.describe("Plan-vs-trial priority — matriz completa (6 + 10)", () => {
       const res = await pvtReq.post("/api/reservations", {
         data: { liveClassId: trialClass!.id },
       });
-      expect(res.status()).toBe(201);
+      // La prueba es solo para la primera vez: quien ya tuvo un plan (aunque esté vencido) no la recibe.
+      expect(res.status()).toBe(400);
       const body = await res.json();
-      // EXPIRED no es usable → trial branch entra → trial-burn.
-      expect(body.userPlanId).toBeNull();
+      expect(body.code).toBe("NO_ACTIVE_PLAN");
     } finally {
       if (expired) await cleanupTier2UserPlan(expired.userPlanId);
     }
   });
 
-  test("[E5] plan LIVE con classesUsed = classesTotal + clase trial → cae al flujo trial", async ({
+  test("[E5] plan LIVE agotado + clase trial → sin prueba (ya tuvo un plan) → 400 NO_ACTIVE_PLAN", async ({
     request,
   }) => {
     test.skip(!extraTrialClass, "Sin DB en este worker");
@@ -397,10 +402,10 @@ test.describe("Plan-vs-trial priority — matriz completa (6 + 10)", () => {
     const res = await pvtReq.post("/api/reservations", {
       data: { liveClassId: extraTrialClass!.id },
     });
-    expect(res.status()).toBe(201);
+    // La prueba es solo para la primera vez: quien ya tuvo un plan (aunque esté agotado) no la recibe.
+    expect(res.status()).toBe(400);
     const body = await res.json();
-    // Plan agotado no es usable → trial branch entra → trial-burn (userPlanId null).
-    expect(body.userPlanId).toBeNull();
+    expect(body.code).toBe("NO_ACTIVE_PLAN");
   });
 
   test("[E6] múltiples planes LIVE activos + clase normal → 422 PLAN_SELECTION_REQUIRED", async ({
