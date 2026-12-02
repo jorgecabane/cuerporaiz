@@ -61,6 +61,8 @@ type AgendaSectionProps = {
   weekStart?: string;
   /** Hoy ("YYYY-MM-DD", TZ del centro). Requerido con `weekStart`. */
   today?: string;
+  /** Clase de prueba pagada (ver publicTrialCta). Sin esto, el recuadro dice que es gratis. */
+  trialCta?: { label: string; hint: string; href: string } | null;
 };
 
 /* ─── Datos de horario por día de semana (0 = domingo) ───────────────────── */
@@ -159,6 +161,7 @@ export function AgendaSection({
   footer,
   weekStart,
   today,
+  trialCta,
 }: AgendaSectionProps) {
   const Heading = headingLevel;
   const days = useMemo(() => (weekStart ? weekDays(weekStart) : getUpcomingDays(7)), [weekStart]);
@@ -353,13 +356,13 @@ export function AgendaSection({
                     ¿Primera vez?
                   </p>
                   <p className="mt-[var(--space-1)] text-sm leading-relaxed text-[var(--color-text-muted)]">
-                    Agenda una clase de prueba sin costo y conoce el espacio.
+                    {trialCta?.hint ?? "Agenda una clase de prueba sin costo y conoce el espacio."}
                   </p>
                   <a
-                    href="/auth/login?callbackUrl=/panel/reservas%3Ftrial%3D1"
+                    href={trialCta?.href ?? "/auth/login?callbackUrl=/panel/reservas%3Ftrial%3D1"}
                     className="mt-[var(--space-4)] inline-flex items-center gap-[var(--space-2)] text-sm font-medium text-[var(--color-secondary)] underline underline-offset-4 decoration-[var(--color-secondary)]/40 transition-colors hover:decoration-[var(--color-secondary)]"
                   >
-                    {CTAS.clasePrueba} →
+                    {trialCta?.label ?? CTAS.clasePrueba} →
                   </a>
                 </div>
               )}

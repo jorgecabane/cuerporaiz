@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition, useState } from "react";
-import { updateCenterPolicies } from "./actions";
+import { updateCenterPolicies, updateTrialPrice } from "./actions";
 import type { Center } from "@/lib/domain";
 import {
   PolicyAnticipationFields,
@@ -15,9 +15,9 @@ import {
 } from "@/lib/domain/center-policy";
 import { LIVE_MODALITY_LABELS, type LiveModalityLabel } from "@/lib/domain/store-plans";
 
-type Props = { center: Center };
+type Props = { center: Center; trialPriceCents: number };
 
-export function PoliticasForm({ center }: Props) {
+export function PoliticasForm({ center, trialPriceCents }: Props) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +38,7 @@ export function PoliticasForm({ center }: Props) {
         const calendarEndHour = formData.get("calendarEndHour");
         const defaultClassDurationMinutes = formData.get("defaultClassDurationMinutes");
         const welcomeEmailCustomBody = formData.get("welcomeEmailCustomBody");
+        const trialPrice = Number(formData.get("trialPriceCents") ?? 0);
 
         startTransition(async () => {
           const result = await updateCenterPolicies(center.id, {
@@ -56,7 +57,11 @@ export function PoliticasForm({ center }: Props) {
             defaultClassDurationMinutes: defaultClassDurationMinutes != null ? Number(defaultClassDurationMinutes) : undefined,
             welcomeEmailCustomBody: typeof welcomeEmailCustomBody === "string" ? welcomeEmailCustomBody : undefined,
           });
-          if (result.error) setError(result.error);
+          if (result.error) return setError(result.error);
+          if (trialPrice !== trialPriceCents) {
+            const trial = await updateTrialPrice(center.id, trialPrice);
+            if (trial.error) setError(trial.error);
+          }
         });
       }}
       className="space-y-6"
@@ -166,6 +171,25 @@ export function PoliticasForm({ center }: Props) {
           <label htmlFor="allowTrialClassPerPerson" className="text-sm text-[var(--color-text)]">
             Permitir una clase de prueba por persona
           </label>
+        </div>
+        <div>
+          <label htmlFor="trialPriceCents" className="block text-sm font-medium text-[var(--color-text)] mb-1">
+            Precio de la clase de prueba (CLP)
+          </label>
+          <input
+            id="trialPriceCents"
+            name="trialPriceCents"
+            type="number"
+            min={0}
+            step={1}
+            defaultValue={trialPriceCents}
+            aria-describedby="trialPriceCents-help"
+            className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-[var(--color-text)]"
+          />
+          <p id="trialPriceCents-help" className="mt-1 text-xs text-[var(--color-text-muted)]">
+            0 = gratis. Con precio, se vende como un plan de 1 clase en &quot;Sin compromiso&quot;, solo para quien
+            viene por primera vez, con 30 días para usarla.
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <input

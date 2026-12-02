@@ -24,6 +24,7 @@ import { getPublicCenterTimezone } from "@/lib/datetime/center-timezone";
 import { loadWeekSchedule, toLivePlans } from "@/lib/server/schedule";
 import { formatMoney, formatPriceOrFree } from "@/lib/domain/money";
 import { getDefaultCenter } from "@/lib/server/default-center";
+import { publicTrialCta } from "@/lib/domain/trial-cta";
 
 export const revalidate = 600;
 
@@ -199,6 +200,7 @@ export default async function HomePage() {
                 livePlans={livePlans.length > 0 ? livePlans : undefined}
                 classes={scheduleClasses}
                 fullScheduleHref="/horarios"
+                trialCta={publicTrialCta(plans)}
               />
             );
 

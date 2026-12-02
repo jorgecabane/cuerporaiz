@@ -160,7 +160,7 @@ export function EditClientForm({
         <label htmlFor="edit-isLegacyClient" className="text-xs text-[var(--color-text)]">
           Cliente antiguo (migrado de otra plataforma)
           <span className="block text-[var(--color-text-muted)] mt-0.5">
-            No recibe clase de prueba gratis. Debe comprar un plan para agendar.
+            No puede tomar la clase de prueba. Debe comprar un plan para agendar.
           </span>
         </label>
       </div>

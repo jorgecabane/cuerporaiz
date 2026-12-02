@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { centerRepository, userPlanRepository, planRepository } from "@/lib/adapters/db";
 import { prisma } from "@/lib/adapters/db/prisma";
-import { canShowTrialCta, listMyReservationsPaginated } from "@/lib/application/reserve-class";
+import { getTrialCta, listMyReservationsPaginated } from "@/lib/application/reserve-class";
 import { getPendingTransfers } from "@/lib/application/pending-transfers";
 import { PendingTransferBanner } from "@/components/panel/PendingTransferBanner";
 import {
@@ -25,6 +25,7 @@ import { formatMinutesAsShortSpanish } from "@/lib/domain/center-policy";
 import { getCenterTimezone } from "@/lib/datetime/center-timezone";
 import { isPlanCurrent, pickShownPlan } from "@/lib/domain/user-plan";
 import type { LucideIcon } from "lucide-react";
+import { trialCtaCopy } from "@/lib/domain/trial-cta";
 
 type QuickAccessItem =
   | { type: "link"; href: string; label: string; Icon: LucideIcon }
@@ -85,9 +86,8 @@ export default async function PanelPage() {
   const { user } = session;
   const centerId = user.centerId as string;
   const center = await centerRepository.findById(centerId);
-  const showTrialCta =
-    isStudentRole(user.role as Role) &&
-    (await canShowTrialCta(user.id, centerId));
+  const trialCta = isStudentRole(user.role as Role) ? await getTrialCta(user.id, centerId) : null;
+  const trialCopy = trialCta ? trialCtaCopy(trialCta) : null;
 
   const [activePlans, reservationsResult, pendingTransfers] = await Promise.all([
     userPlanRepository.findActiveByUserAndCenter(user.id, centerId),
@@ -165,12 +165,12 @@ export default async function PanelPage() {
             ) : (
               <span className="text-[var(--color-text-muted)]">Hoy sin reservas</span>
             )}
-            {showTrialCta && (
+            {trialCopy && (
               <Link
-                href="/panel/reservas"
+                href={trialCopy.href === "/panel" ? "/panel/reservas" : trialCopy.href}
                 className="text-[var(--color-primary)] font-medium hover:underline cursor-pointer"
               >
-                Clase de prueba gratis
+                {trialCopy.short}
               </Link>
             )}
           </div>

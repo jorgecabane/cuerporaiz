@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   emailPreferenceRepository: { isEnabled: vi.fn(async () => false) },
 }));
 
+vi.mock("./trial-class", () => ({ getTrialOffer: vi.fn(async () => null), isFirstTimer: vi.fn(async () => true) }));
 vi.mock("@/lib/adapters/db", () => mocks);
 vi.mock("@/lib/application/send-email", () => ({ sendEmailSafe: vi.fn() }));
 vi.mock("@/lib/email/branding", () => ({

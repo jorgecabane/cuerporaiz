@@ -19,6 +19,8 @@ export interface IReservationRepository {
   findActiveByLiveClassIds(liveClassIds: string[]): Promise<Reservation[]>;
   countByUserAndStatus(userId: string, centerId: string, status: ReservationStatus, since: Date): Promise<number>;
   hasTrialReservation(userId: string, centerId: string): Promise<boolean>;
+  /** Tiene alguna reserva en el centro, en cualquier estado (elegibilidad de la clase de prueba). */
+  existsForUserInCenter(userId: string, centerId: string): Promise<boolean>;
   /** Reservas de un UserPlan con la fecha de su clase, para topes por día/semana/mes. */
   findForPlanLimits(userPlanId: string): Promise<LimitReservation[]>;
   create(data: { userId: string; liveClassId: string; userPlanId?: string | null; isTrial?: boolean }): Promise<Reservation>;

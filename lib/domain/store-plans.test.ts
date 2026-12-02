@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { groupStorePlans, liveModalityLabel, monthlyEquivalent, pricePerClass } from "./store-plans";
+import { groupStorePlans, liveModalityLabel, monthlyEquivalent, pricePerClass, visibleStorePlans } from "./store-plans";
 
 type P = { id: string; validityPeriod: string | null; maxReservations: number | null };
 const p = (id: string, validityPeriod: string | null, maxReservations: number | null = 8): P => ({
@@ -66,5 +66,16 @@ describe("anotaciones de precio", () => {
     expect(monthlyEquivalent(plan(110000, 12, "QUARTERLY"))).toBe(36667);
     expect(monthlyEquivalent(plan(84000, 12, "MONTHLY"))).toBeNull();
     expect(monthlyEquivalent(plan(40000, 6, null))).toBeNull();
+  });
+});
+
+describe("clase de prueba en la tienda", () => {
+  const plans = [
+    { id: "suelta", isTrial: false },
+    { id: "prueba", isTrial: true },
+  ];
+  it("T1: solo la ve quien puede comprarla (primera vez)", () => {
+    expect(visibleStorePlans(plans, true).map((p) => p.id)).toEqual(["suelta", "prueba"]);
+    expect(visibleStorePlans(plans, false).map((p) => p.id)).toEqual(["suelta"]);
   });
 });

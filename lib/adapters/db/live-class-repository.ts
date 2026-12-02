@@ -133,6 +133,12 @@ export const liveClassRepository: ILiveClassRepository = {
     });
   },
 
+  async countConfirmedTrialReservations(liveClassId) {
+    return prisma.reservation.count({
+      where: { liveClassId, status: "CONFIRMED", isTrial: true },
+    });
+  },
+
   async countConfirmedByLiveClassIds(liveClassIds) {
     if (liveClassIds.length === 0) return new Map();
     const rows = await prisma.reservation.groupBy({

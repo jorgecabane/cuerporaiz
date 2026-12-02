@@ -194,7 +194,7 @@ test.describe("Plan lifecycle — EXPIRED + trial limit + booking window", () =>
       expect(data.code).toBe("TRIAL_NOT_AVAILABLE");
     });
 
-    test("GET /api/reservations/can-show-trial-cta retorna showTrialCta=false", async ({
+    test("GET /api/reservations/can-show-trial-cta no ofrece la prueba (trialCta=null)", async ({
       request,
     }) => {
       test.skip(!trial || !prevLegacy, "Sin DB en este worker");
@@ -202,7 +202,7 @@ test.describe("Plan lifecycle — EXPIRED + trial limit + booking window", () =>
       const res = await request.get("/api/reservations/can-show-trial-cta");
       expect(res.status()).toBe(200);
       const data = await res.json();
-      expect(data.showTrialCta).toBe(false);
+      expect(data.trialCta).toBeNull();
     });
   });
 

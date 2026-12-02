@@ -61,3 +61,8 @@ export function monthlyEquivalent(plan: PricedPlan): number | null {
   const months = plan.validityPeriod ? (PERIOD_MONTHS[plan.validityPeriod as ValidityPeriod] ?? 1) : 1;
   return months > 1 ? Math.round(plan.amountCents / months) : null;
 }
+
+/** La clase de prueba (`isTrial`) solo la ve quien puede comprarla: su primera vez en el centro. */
+export function visibleStorePlans<T extends { isTrial: boolean }>(plans: T[], canBuyTrial: boolean): T[] {
+  return canBuyTrial ? plans : plans.filter((p) => !p.isTrial);
+}

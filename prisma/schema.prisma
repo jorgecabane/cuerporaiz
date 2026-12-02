@@ -554,6 +554,7 @@ model Plan {
   archivedAt               DateTime? // si no null, el plan está deshabilitado (no se muestra en tienda)
   sortOrder                Int             @default(0) // menor primero; orden manual del admin
   isPopular                Boolean         @default(false) // destaca con badge "Popular" en la tienda
+  isTrial                  Boolean         @default(false) // plan "Clase de prueba" que administra Configuración (precio > 0)
   createdAt                DateTime        @default(now())
   updatedAt                DateTime        @updatedAt
 
