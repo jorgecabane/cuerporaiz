@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { useTimezone } from "@/components/providers/TimezoneProvider";
 import type { ClassRosterEntryDto } from "@/lib/dto/class-roster-dto";
 import { ClassRosterAccordion } from "./ClassRosterAccordion";
+import { TrialBadge } from "./TrialBadge";
 
 function formatDate(iso: string, tz: string) {
   const d = new Date(iso);
@@ -86,6 +87,7 @@ export function ReservationsList({
                   <>
                     <p className="font-medium text-[var(--color-text)]">
                       {r.liveClass?.title ?? "Clase"} · {formatCompact(r.liveClass.startsAt, tz).time}
+                      {r.isTrial && <TrialBadge />}
                     </p>
                     <p className="text-sm text-[var(--color-text-muted)]">
                       {formatCompact(r.liveClass.startsAt, tz).date} ·{" "}
@@ -96,6 +98,7 @@ export function ReservationsList({
                   <>
                     <p className="font-medium text-[var(--color-text)]">
                       {r.liveClass?.title ?? "Clase"}
+                      {r.isTrial && <TrialBadge />}
                     </p>
                     <p className="text-sm text-[var(--color-text-muted)]">
                       {r.liveClass?.startsAt ? formatDate(r.liveClass.startsAt, tz) : ""} ·{" "}

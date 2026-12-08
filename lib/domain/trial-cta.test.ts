@@ -22,3 +22,13 @@ describe("trialCtaCopy", () => {
     expect(c.sentence).not.toMatch(/gratis|sin costo/i);
   });
 });
+
+describe("banner del panel para quien recién llega", () => {
+  it("pagada: dice el precio y lleva a comprarla", () => {
+    const c = trialCtaCopy({ kind: "buy", planId: "p", amountCents: 5000, currency: "CLP" });
+    expect(c.banner).toBe("Tu primera clase de prueba cuesta $5.000.");
+  });
+  it("gratis: lo dice", () => {
+    expect(trialCtaCopy({ kind: "free" }).banner).toBe("Tu primera clase de prueba es gratis.");
+  });
+});

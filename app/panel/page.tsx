@@ -174,6 +174,37 @@ export default async function PanelPage() {
               </Link>
             )}
           </div>
+        ) : trialCopy && (trialCta?.kind === "buy" || trialCta?.kind === "free") ? (
+          // Recién llegado (sin planes ni reservas): lo primero que ve es su clase de prueba.
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm">
+              <p className="font-medium text-[var(--color-text)]">{trialCopy.banner}</p>
+              <p className="text-[var(--color-text-muted)]">
+                {trialCta.kind === "buy"
+                  ? "Para conocer el espacio y la práctica antes de elegir tu plan."
+                  : "Elige una clase marcada como clase de prueba en el calendario."}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/panel/tienda"
+                prefetch={false}
+                className="text-sm font-medium text-[var(--color-primary)] hover:underline"
+              >
+                Ver planes
+              </Link>
+              {trialCta.kind === "buy" && (
+                <Link
+                  href={trialCopy.href}
+                  prefetch={false}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3 py-2 text-sm font-medium text-[var(--color-text-inverse)] transition-[background-color,transform] duration-150 ease-out hover:bg-[var(--color-primary-hover)] active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-2"
+                >
+                  Comprar clase de prueba
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              )}
+            </div>
+          </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-[var(--color-text-muted)]">
@@ -219,6 +250,7 @@ export default async function PanelPage() {
           weekStartDay={center?.calendarWeekStartDay ?? 1}
           role={user.role}
           showClassRosterToStudents={center?.showClassRosterToStudents ?? false}
+          trialCta={trialCta}
         />
       </section>
 

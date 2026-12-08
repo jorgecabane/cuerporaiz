@@ -7,7 +7,14 @@ export type TrialCta =
   | { kind: "book" };
 
 /** Textos del CTA de clase de prueba. En modo pagado nunca dice "gratis" ni "sin costo". */
-export function trialCtaCopy(cta: TrialCta): { short: string; action: string; sentence: string; href: string } {
+export function trialCtaCopy(cta: TrialCta): {
+  short: string;
+  action: string;
+  sentence: string;
+  href: string;
+  /** Panel de quien recién llega (sin plan ni reservas). */
+  banner: string;
+} {
   if (cta.kind === "buy") {
     const price = formatMoney(cta.amountCents, cta.currency);
     return {
@@ -15,6 +22,7 @@ export function trialCtaCopy(cta: TrialCta): { short: string; action: string; se
       action: `Comprar clase de prueba (${price})`,
       sentence: `Tu primera clase de prueba cuesta ${price}. Cómprala y resérvala en una clase marcada como clase de prueba.`,
       href: `/panel/tienda?plan=${cta.planId}`,
+      banner: `Tu primera clase de prueba cuesta ${price}.`,
     };
   }
   if (cta.kind === "book") {
@@ -23,6 +31,7 @@ export function trialCtaCopy(cta: TrialCta): { short: string; action: string; se
       action: "Reservar tu clase de prueba",
       sentence: "Ya tienes tu clase de prueba. Resérvala en una clase marcada como clase de prueba.",
       href: "/panel",
+      banner: "Ya tienes tu clase de prueba. Resérvala en el calendario.",
     };
   }
   return {
@@ -30,6 +39,7 @@ export function trialCtaCopy(cta: TrialCta): { short: string; action: string; se
     action: "Reservar clase de prueba gratis",
     sentence: "Puedes reservar una clase de prueba gratis.",
     href: "/panel",
+    banner: "Tu primera clase de prueba es gratis.",
   };
 }
 

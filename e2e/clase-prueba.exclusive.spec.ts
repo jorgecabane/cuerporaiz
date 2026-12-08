@@ -77,6 +77,12 @@ test.describe("Clase de prueba pagada", () => {
   });
 
   test("E2 + K: el alumno nuevo la ve y la puede comprar; el que ya tuvo un plan no", async () => {
+    // Recién llegado: el panel le muestra su clase de prueba con el precio.
+    const studentHome = await (await student.get("/panel")).text();
+    expect(studentHome).toContain("Tu primera clase de prueba cuesta $5.000.");
+    const veteranHome = await (await veteran.get("/panel")).text();
+    expect(veteranHome).not.toContain("Tu primera clase de prueba");
+
     const studentStore = await (await student.get("/panel/tienda")).text();
     expect(studentStore).toContain("Clase de prueba");
     const cta = await (await student.get("/api/reservations/can-show-trial-cta")).json();
