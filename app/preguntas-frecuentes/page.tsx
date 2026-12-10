@@ -4,6 +4,7 @@ import { siteSectionRepository } from "@/lib/adapters/db";
 import { buildSiteMetadata } from "@/lib/seo/metadata";
 import { FaqSection } from "@/components/sections/home";
 import { toFaqItems } from "@/lib/domain/site-config";
+import { getTrialOffer } from "@/lib/application/trial-class";
 import { getDefaultCenter } from "@/lib/server/default-center";
 
 export const revalidate = 3600;
@@ -15,14 +16,18 @@ export async function generateMetadata(): Promise<Metadata> {
 async function loadFaqSection() {
   const center = await getDefaultCenter();
   if (!center) return null;
-  const sections = await siteSectionRepository.findByCenterId(center.id);
+  const [sections, trialOffer] = await Promise.all([
+    siteSectionRepository.findByCenterId(center.id),
+    getTrialOffer(center.id),
+  ]);
   const faq = sections.find((s) => s.sectionKey === "faq");
-  return faq?.visible ? faq : null;
+  return faq?.visible ? { faq, trialOffer } : null;
 }
 
 export default async function PreguntasFrecuentesPage() {
-  const faq = await loadFaqSection();
-  const items = faq ? toFaqItems(faq.items) : [];
+  const loaded = await loadFaqSection();
+  const faq = loaded?.faq ?? null;
+  const items = loaded ? toFaqItems(loaded.faq.items, loaded.trialOffer) : [];
   if (items.length === 0) notFound();
 
   return (

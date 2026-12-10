@@ -1,3 +1,4 @@
+import { formatMoney } from "./money";
 export const SECTION_KEYS = [
   "hero",
   "about",
@@ -88,10 +89,20 @@ export interface SiteSectionWithItems extends SiteSection {
   items: SiteSectionItem[];
 }
 
-/** Preguntas frecuentes: title = pregunta, description = respuesta. Ignora ítems incompletos. */
-export function toFaqItems(items: SiteSectionItem[]): { question: string; answer: string }[] {
+/**
+ * Preguntas frecuentes: title = pregunta, description = respuesta. Ignora ítems incompletos.
+ * `{precio_prueba}` en la respuesta se reemplaza por "por $5.000" o "gratis" (Configuración).
+ */
+export function toFaqItems(
+  items: SiteSectionItem[],
+  trialOffer: { amountCents: number; currency: string } | null = null,
+): { question: string; answer: string }[] {
+  const trialPrice = trialOffer ? `por ${formatMoney(trialOffer.amountCents, trialOffer.currency)}` : "gratis";
   return items
     .filter((i) => i.title?.trim() && i.description?.trim())
     .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((i) => ({ question: i.title!.trim(), answer: i.description!.trim() }));
+    .map((i) => ({
+      question: i.title!.trim(),
+      answer: i.description!.trim().replaceAll("{precio_prueba}", trialPrice),
+    }));
 }

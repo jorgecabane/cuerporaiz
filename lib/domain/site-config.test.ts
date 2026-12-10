@@ -50,4 +50,13 @@ describe("toFaqItems", () => {
       { question: "¿B?", answer: "b" },
     ]);
   });
+
+  it("{precio_prueba} se reemplaza por el precio de la clase de prueba, o 'gratis' si no tiene precio", () => {
+    const faq = [item({ title: "¿Puedo probar?", description: "Sí, con una clase de prueba {precio_prueba}." })];
+    expect(toFaqItems(faq, { amountCents: 5000, currency: "CLP" })[0].answer).toBe(
+      "Sí, con una clase de prueba por $5.000.",
+    );
+    expect(toFaqItems(faq, null)[0].answer).toBe("Sí, con una clase de prueba gratis.");
+    expect(toFaqItems(faq)[0].answer).toBe("Sí, con una clase de prueba gratis.");
+  });
 });
