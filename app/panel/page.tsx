@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { centerRepository, userPlanRepository, planRepository } from "@/lib/adapters/db";
@@ -62,10 +63,13 @@ function getQuickAccessItems(
   return [];
 }
 
-export const metadata = {
-  title: "Home | Cuerpo Raíz",
-  description: "Tu espacio en Cuerpo Raíz. Clases, reservas y planes.",
-};
+export async function generateMetadata() {
+  const { centerName } = await getPublicSiteBranding();
+  return {
+    title: `Home | ${centerName}`,
+    description: `Tu espacio en ${centerName}. Clases, reservas y planes.`,
+  };
+}
 
 function isToday(iso: string | undefined): boolean {
   if (!iso) return false;

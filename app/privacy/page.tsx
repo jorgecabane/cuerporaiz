@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 
-const supportEmail =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "cuerporaiztrinidad@gmail.com";
+export async function generateMetadata(): Promise<Metadata> {
+  const { centerName } = await getPublicSiteBranding();
+  return {
+    title: `Política de Privacidad | ${centerName}`,
+    description:
+      `Política de privacidad de ${centerName}: datos personales, finalidades, proveedores, seguridad y derechos.`,
+  };
+}
 
-export const metadata: Metadata = {
-  title: "Política de Privacidad | Cuerpo Raíz",
-  description:
-    "Política de privacidad de Cuerpo Raíz: datos personales, finalidades, proveedores, seguridad y derechos.",
-};
-
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { supportEmail } = await getPublicSiteBranding();
   const updatedAt = "2026-03-18";
 
   return (

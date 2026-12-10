@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SiteLogoMark } from "./SiteLogoMark";
 import { SITE_NAME, DEFAULT_NAV } from "@/lib/constants/copy";
 import { flattenNav } from "@/lib/domain/public-nav";
 import { Mail, Phone, MapPin, MessageCircle, Instagram, Facebook, Youtube } from "lucide-react";
@@ -15,13 +16,19 @@ type ContactInfo = {
 
 type FooterProps = {
   centerName?: string;
+  /** Wordmark del centro: reemplaza al nombre en texto. */
+  logoUrl?: string | null;
+  tagline?: string | null;
   navLinks?: readonly { href: string; label: string }[];
   contact?: ContactInfo;
 };
 
-export function Footer({ centerName, contact, navLinks = flattenNav(DEFAULT_NAV) }: FooterProps) {
+/** Alto del wordmark en el footer. */
+const FOOTER_LOGO_HEIGHT = 44;
+
+export function Footer({ centerName, logoUrl = null, tagline = null, contact, navLinks = flattenNav(DEFAULT_NAV) }: FooterProps) {
   const name = centerName ?? SITE_NAME;
-  const supportEmail = contact?.email ?? process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "cuerporaiztrinidad@gmail.com";
+  const supportEmail = contact?.email ?? process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
 
   const socialLinks = [
     { url: contact?.whatsappUrl, icon: MessageCircle, label: "WhatsApp" },
@@ -43,13 +50,13 @@ export function Footer({ centerName, contact, navLinks = flattenNav(DEFAULT_NAV)
               href="/"
               className="font-display text-2xl font-semibold text-white"
             >
-              {name}
+              {logoUrl ? <SiteLogoMark logoUrl={logoUrl} centerName={name} size={FOOTER_LOGO_HEIGHT} /> : name}
             </Link>
-            <p className="mt-[var(--space-2)] text-sm leading-relaxed text-white/50">
-              cuerpo, respiración y placer.
-              <br />
-              el camino de regreso a ti.
-            </p>
+            {tagline && (
+              <p className="mt-[var(--space-2)] whitespace-pre-line text-sm leading-relaxed text-white/50">
+                {tagline}
+              </p>
+            )}
           </div>
 
           {/* Nav */}
@@ -127,12 +134,14 @@ export function Footer({ centerName, contact, navLinks = flattenNav(DEFAULT_NAV)
             <Link href="/privacy" className="underline underline-offset-2 hover:text-white">
               Privacidad
             </Link>
-            <a
-              href={`mailto:${supportEmail}`}
-              className="underline underline-offset-2 hover:text-white"
-            >
-              Contacto
-            </a>
+            {supportEmail && (
+              <a
+                href={`mailto:${supportEmail}`}
+                className="underline underline-offset-2 hover:text-white"
+              >
+                Contacto
+              </a>
+            )}
           </div>
         </div>
       </div>

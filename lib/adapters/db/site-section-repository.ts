@@ -1,5 +1,5 @@
 import type { ISiteSectionRepository } from "@/lib/ports/site-section-repository";
-import type { SiteSection, SiteSectionWithItems, SiteSectionItem } from "@/lib/domain/site-config";
+import { parseSectionBackground, parseSectionLayout, type SiteSection, type SiteSectionWithItems, type SiteSectionItem } from "@/lib/domain/site-config";
 import type { UpdateSiteSectionInput, CreateSiteSectionItemInput, UpdateSiteSectionItemInput } from "@/lib/dto/site-config-dto";
 import { prisma } from "./prisma";
 
@@ -35,6 +35,8 @@ function toSection(r: {
   subtitle: string | null;
   visible: boolean;
   sortOrder: number;
+  background: string | null;
+  layout: string | null;
 }): SiteSection {
   return {
     id: r.id,
@@ -44,6 +46,8 @@ function toSection(r: {
     subtitle: r.subtitle,
     visible: r.visible,
     sortOrder: r.sortOrder,
+    background: parseSectionBackground(r.background),
+    layout: parseSectionLayout(r.layout),
   };
 }
 
@@ -55,6 +59,8 @@ function toSectionWithItems(r: {
   subtitle: string | null;
   visible: boolean;
   sortOrder: number;
+  background: string | null;
+  layout: string | null;
   items: {
     id: string;
     sectionId: string;

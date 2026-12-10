@@ -1,4 +1,6 @@
 import { AnimateIn, StaggerList, StaggerItem } from "@/components/ui/AnimateIn";
+import type { SectionBackground } from "@/lib/domain/site-config";
+import { sectionToneStyle } from "./section-tone";
 
 type TestimonialItem = {
   title?: string;
@@ -15,6 +17,8 @@ type TestimoniosSectionProps = {
   title?: string;
   items?: TestimonialItem[];
   stats?: StatItem[];
+  /** Fondo de marca de la sección (default: primario). */
+  background?: SectionBackground;
 };
 
 const DEFAULT_STATS: StatItem[] = [
@@ -23,7 +27,7 @@ const DEFAULT_STATS: StatItem[] = [
   { value: "Online y presencial", label: "Clases a tu ritmo" },
 ];
 
-export function TestimoniosSection({ title, items, stats }: TestimoniosSectionProps) {
+export function TestimoniosSection({ title, items, stats, background = "primary" }: TestimoniosSectionProps) {
   // First item (sortOrder 0) = testimonial quote
   // Remaining items (sortOrder 1+) = stats (title = value, description = label)
   const quote = items?.[0];
@@ -31,20 +35,21 @@ export function TestimoniosSection({ title, items, stats }: TestimoniosSectionPr
     ? items.slice(1).map((i) => ({ value: i.title ?? "", label: i.description ?? "" }))
     : null;
   const displayStats = stats ?? itemStats ?? DEFAULT_STATS;
-  const quoteText = quote?.title ?? "Sabemos que no fue solo un retiro, fue un espacio de verdad, de contención, de pura expansión. cuerpos respirando juntos, corazones vibrando en la misma sintonía.";
-  const quoteAuthor = quote?.description ?? "Comunidad Cuerpo Raíz";
-  const quoteDetail = quote?.linkUrl ?? "Retiro Rena-ser";
+  const quoteText = quote?.title ?? "Un espacio para practicar con calma, a tu ritmo y en comunidad.";
+  const quoteAuthor = quote?.description ?? "Nuestra comunidad";
+  const quoteDetail = quote?.linkUrl;
 
   return (
     <section
-      className="bg-[var(--color-primary)] px-[var(--space-4)] py-[var(--space-24)] md:px-[var(--space-8)] md:py-[var(--space-32)]"
+      className="bg-[var(--section-bg)] px-[var(--space-4)] py-[var(--space-24)] md:px-[var(--space-8)] md:py-[var(--space-32)]"
+      style={sectionToneStyle(background)}
       aria-label={title ?? "Comunidad y testimonios"}
     >
       <div className="mx-auto max-w-4xl">
         {/* Cita decorativa */}
         <AnimateIn>
           <span
-            className="font-display block text-[7rem] leading-none text-[var(--color-secondary)]/30 select-none md:text-[10rem]"
+            className="font-display block text-[7rem] leading-none text-[var(--section-accent)] opacity-30 select-none md:text-[10rem]"
             aria-hidden
           >
             &ldquo;
@@ -59,12 +64,14 @@ export function TestimoniosSection({ title, items, stats }: TestimoniosSectionPr
             </p>
             <footer className="mt-[var(--space-6)]">
               <cite className="not-italic">
-                <p className="text-sm font-medium text-[var(--color-secondary)]">
+                <p className="text-sm font-medium text-[var(--section-accent)]">
                   {quoteAuthor}
                 </p>
-                <p className="mt-[var(--space-1)] text-sm text-white/50">
-                  {quoteDetail}
-                </p>
+                {quoteDetail && (
+                  <p className="mt-[var(--space-1)] text-sm text-white/50">
+                    {quoteDetail}
+                  </p>
+                )}
               </cite>
             </footer>
           </blockquote>

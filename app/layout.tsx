@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { TimezoneProvider } from "@/components/providers/TimezoneProvider";
+import { BrandingProvider } from "@/components/providers/BrandingProvider";
 import { LayoutWithPanel } from "@/components/shared/LayoutWithPanel";
 import DynamicTheme from "@/components/shared/DynamicTheme";
 import { FooterServer } from "@/components/shared/FooterServer";
@@ -28,10 +29,10 @@ const fontSans = DM_Sans({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const base = await buildSiteMetadata({ path: "/" });
+  const [base, { centerName }] = await Promise.all([buildSiteMetadata({ path: "/" }), getPublicSiteBranding()]);
   return {
     ...base,
-    keywords: ["yoga", "yoga online", "membresía yoga", "yoga Vitacura", "Trinidad Cáceres"],
+    keywords: ["yoga", "yoga online", "membresía yoga", centerName],
     robots: isProductionEnv() ? undefined : { index: false, follow: false },
   };
 }
@@ -52,6 +53,7 @@ export default async function RootLayout({
       <body className={`${fontDisplay.variable} ${fontSans.variable}`}>
         <DynamicTheme />
         <TimezoneProvider value={timezone}>
+        <BrandingProvider value={branding}>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-md focus:bg-[var(--color-primary)] focus:px-4 focus:py-2 focus:text-white"
@@ -61,11 +63,10 @@ export default async function RootLayout({
         <LayoutWithPanel
           footer={<FooterServer navItems={navLinks} />}
           navLinks={navLinks}
-          logoUrl={branding.logoUrl}
-          centerName={branding.centerName}
         >
           {children}
         </LayoutWithPanel>
+        </BrandingProvider>
         </TimezoneProvider>
         <Toaster />
         <Analytics />

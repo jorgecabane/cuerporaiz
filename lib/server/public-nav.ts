@@ -27,6 +27,7 @@ export async function getPublicNavLinks(): Promise<NavItem[]> {
       visitEnabled: siteConfig?.visitVisible ?? false,
       faqEnabled: Boolean(faq?.visible && toFaqItems(faq.items).length > 0),
       blogLabel: siteConfig?.blogEnabled && isSanityConfigured() ? siteConfig.blogLabel : null,
+      centerName: center.name,
       labels: {
         inPerson: siteConfig?.headerNavLabelInPerson,
         online: siteConfig?.headerNavLabelOnline,

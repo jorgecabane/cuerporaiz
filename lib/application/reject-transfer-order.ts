@@ -17,7 +17,7 @@ import { getBaseUrl } from "@/lib/utils/base-url";
 import { formatMoney } from "@/lib/domain/money";
 
 const MIN_REASON_LENGTH = 10;
-const SUPPORT_FALLBACK = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "cuerporaiztrinidad@gmail.com";
+const SUPPORT_FALLBACK = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 
 /**
  * Resuelve el email de contacto a mostrar al usuario.

@@ -11,7 +11,7 @@ import type { EmailBranding } from "./branding";
 import { formatPriceOrFree } from "@/lib/domain/money";
 import { entryLinksHtml, entryLinksText, type EntryLink } from "./event-online";
 
-const DEFAULT_FROM = process.env.EMAIL_FROM ?? `Cuerpo Raíz <onboarding@resend.dev>`;
+const DEFAULT_FROM = process.env.EMAIL_FROM ?? "onboarding@resend.dev";
 
 function fromForBranding(b: EmailBranding): string {
   return process.env.EMAIL_FROM ?? `${b.centerName} <onboarding@resend.dev>`;

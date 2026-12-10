@@ -7,6 +7,7 @@ import { AdaptiveSheet } from "@/components/ui/AdaptiveSheet";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { buildShareText, shareLinks } from "@/lib/share/social-urls";
+import { useBranding } from "@/components/providers/BrandingProvider";
 
 type BlogShareProps = {
   url: string;
@@ -53,7 +54,8 @@ export function BlogShare({ url, title, variant }: BlogShareProps) {
 }
 
 function SharePanel({ url, title }: { url: string; title: string }) {
-  const text = buildShareText(title);
+  const { centerName } = useBranding();
+  const text = buildShareText(title, centerName);
   const [copied, setCopied] = useState(false);
 
   const copy = useCallback(async () => {

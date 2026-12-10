@@ -4,15 +4,17 @@ import { prisma } from "@/lib/adapters/db/prisma";
 import { PublicCatalog } from "@/components/biblioteca/PublicCatalog";
 import type { CategoryData } from "@/components/biblioteca/types";
 import { buildSiteMetadata } from "@/lib/seo/metadata";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 import { getLibraryPacks } from "@/lib/application/get-library-packs";
 import { getDefaultCenter } from "@/lib/server/default-center";
 
 export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
+  const { centerName } = await getPublicSiteBranding();
   return buildSiteMetadata({
     path: "/catalogo",
-    title: "Catálogo de prácticas — Cuerpo Raíz",
+    title: `Catálogo de prácticas — ${centerName}`,
     description:
       "Explora las categorías de prácticas de yoga on demand: clases grabadas para practicar a tu ritmo, donde y cuando quieras.",
   });

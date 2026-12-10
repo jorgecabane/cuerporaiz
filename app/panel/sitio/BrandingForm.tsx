@@ -24,6 +24,10 @@ export default function BrandingForm({ config }: BrandingFormProps) {
   const [heroOverlayEnabled, setHeroOverlayEnabled] = useState<boolean>(config?.heroOverlayEnabled ?? true);
   const [logoUrl, setLogoUrl] = useState<string | null>(config?.logoUrl ?? null);
   const [faviconUrl, setFaviconUrl] = useState<string | null>(config?.faviconUrl ?? null);
+  const [logoLightUrl, setLogoLightUrl] = useState<string | null>(config?.logoLightUrl ?? null);
+  const [markUrl, setMarkUrl] = useState<string | null>(config?.markUrl ?? null);
+  const [logoIncludesName, setLogoIncludesName] = useState<boolean>(config?.logoIncludesName ?? false);
+  const [heroEmphasisColor, setHeroEmphasisColor] = useState<string | null>(config?.heroEmphasisColor ?? null);
   const router = useRouter();
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -38,6 +42,7 @@ export default function BrandingForm({ config }: BrandingFormProps) {
       "heroTitle",
       "heroSubtitle",
       "seoTitle",
+      "footerTagline",
       "seoDescription",
       "headerNavLabelInPerson",
       "headerNavLabelOnline",
@@ -50,6 +55,10 @@ export default function BrandingForm({ config }: BrandingFormProps) {
     body.heroOverlayEnabled = heroOverlayEnabled;
     body.logoUrl = logoUrl;
     body.faviconUrl = faviconUrl;
+    body.logoLightUrl = logoLightUrl;
+    body.markUrl = markUrl;
+    body.logoIncludesName = logoIncludesName;
+    body.heroEmphasisColor = heroEmphasisColor;
     body.colorPrimary = colorPrimary;
     body.colorSecondary = colorSecondary;
     body.colorAccent = colorAccent;
@@ -135,6 +144,29 @@ export default function BrandingForm({ config }: BrandingFormProps) {
           Mejora la legibilidad del texto. Desactiva si la imagen ya es oscura o si quieres que se vea
           tal cual.
         </p>
+        <label className="flex cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            checked={heroEmphasisColor !== null}
+            onChange={(e) => setHeroEmphasisColor(e.target.checked ? "#F0C9B6" : null)}
+            className="h-4 w-4 accent-[var(--color-primary)]"
+          />
+          <span className="text-sm text-[var(--color-text)]">
+            Color distinto para las palabras en *cursiva* del título
+          </span>
+        </label>
+        {heroEmphasisColor !== null && (
+          <div className="ml-7 flex items-center gap-3">
+            <input
+              type="color"
+              value={heroEmphasisColor}
+              onChange={(e) => setHeroEmphasisColor(e.target.value)}
+              aria-label="Color de las palabras en cursiva del título"
+              className="h-9 w-10 cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-border)] p-0.5"
+            />
+            <span className="text-sm text-[var(--color-text-muted)] font-mono">{heroEmphasisColor}</span>
+          </div>
+        )}
       </fieldset>
 
       {/* Logo */}
@@ -146,6 +178,61 @@ export default function BrandingForm({ config }: BrandingFormProps) {
           label="Logo del centro"
           aspect="square"
           imageKind="logo"
+        />
+        <label className="mt-3 flex cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            checked={logoIncludesName}
+            onChange={(e) => setLogoIncludesName(e.target.checked)}
+            className="h-4 w-4 accent-[var(--color-primary)]"
+          />
+          <span className="text-sm text-[var(--color-text)]">
+            El logo incluye el nombre del centro (se muestra solo, más grande)
+          </span>
+        </label>
+      </div>
+
+      {/* Logo claro + isotipo */}
+      <div>
+        <label className={labelCls}>Logo claro (opcional)</label>
+        <p className="text-xs text-[var(--color-text-muted)] mb-2">
+          Versión para fondos oscuros: el header sobre la portada y el pie de página. Si no la subes,
+          se usa el logo normal.
+        </p>
+        <SanityImagePicker
+          value={logoLightUrl}
+          onChange={setLogoLightUrl}
+          label="Logo claro"
+          aspect="square"
+          imageKind="logo"
+        />
+      </div>
+      <div>
+        <label className={labelCls}>Isotipo (opcional)</label>
+        <p className="text-xs text-[var(--color-text-muted)] mb-2">
+          Símbolo o monograma de la marca. Se muestra sobre el llamado a la acción, antes del pie de
+          página.
+        </p>
+        <SanityImagePicker
+          value={markUrl}
+          onChange={setMarkUrl}
+          label="Isotipo"
+          aspect="square"
+          imageKind="logo"
+        />
+      </div>
+      <div>
+        <label htmlFor="branding-footerTagline" className={labelCls}>
+          Frase del pie de página (opcional)
+        </label>
+        <input
+          id="branding-footerTagline"
+          name="footerTagline"
+          type="text"
+          maxLength={160}
+          defaultValue={config?.footerTagline ?? ""}
+          placeholder="Ej: me siento a mirar."
+          className={inputCls}
         />
       </div>
 
@@ -274,7 +361,7 @@ export default function BrandingForm({ config }: BrandingFormProps) {
             name="seoTitle"
             defaultValue={config?.seoTitle ?? ""}
             maxLength={120}
-            placeholder="Ej: Cuerpo Raíz — yoga con identidad para volver a tu cuerpo"
+            placeholder="Ej: Estudio Luz — yoga presencial y online"
             className={inputCls}
           />
           <p className="mt-1 text-xs text-[var(--color-text-muted)]">Recomendado: 50-60 caracteres.</p>

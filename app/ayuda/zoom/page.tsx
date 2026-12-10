@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 
-const supportEmail =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "cuerporaiztrinidad@gmail.com";
+export async function generateMetadata(): Promise<Metadata> {
+  const { centerName } = await getPublicSiteBranding();
+  return {
+    title: `Integración con Zoom | ${centerName}`,
+    description:
+      `Cómo conectar, usar y desconectar la integración de Zoom en ${centerName}.`,
+  };
+}
 
-export const metadata: Metadata = {
-  title: "Integración con Zoom | Cuerpo Raíz",
-  description:
-    "Cómo conectar, usar y desconectar la integración de Zoom en Cuerpo Raíz.",
-};
-
-export default function ZoomHelpPage() {
+export default async function ZoomHelpPage() {
+  const { centerName, supportEmail } = await getPublicSiteBranding();
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 md:py-14">
       <header className="mb-8">
@@ -26,7 +28,7 @@ export default function ZoomHelpPage() {
         <section>
           <h2>1. Qué hace esta integración</h2>
           <p>
-            Al conectar la cuenta de Zoom de tu centro, Cuerpo Raíz puede
+            Al conectar la cuenta de Zoom de tu centro, {centerName} puede
             generar automáticamente un enlace de reunión de Zoom para las
             clases marcadas como &quot;en línea&quot;. El enlace se guarda en
             la clase y se muestra a los alumnos que reservan, para que puedan
@@ -51,7 +53,7 @@ export default function ZoomHelpPage() {
               de Zoom).
             </li>
             <li>
-              Zoom te redirigirá de vuelta a Cuerpo Raíz. Si la conexión fue
+              Zoom te redirigirá de vuelta a {centerName}. Si la conexión fue
               exitosa, verás el estado{" "}
               <strong>&quot;Conectado&quot;</strong> en Panel → Plugins →
               Zoom.
@@ -94,7 +96,7 @@ export default function ZoomHelpPage() {
             </li>
           </ol>
           <p>
-            Al desconectar, Cuerpo Raíz deja de tener acceso a tu cuenta de
+            Al desconectar, {centerName} deja de tener acceso a tu cuenta de
             Zoom y ya no podrá generar nuevos enlaces de reunión. Las clases
             que ya tenían un enlace generado conservan ese enlace hasta que
             lo edites manualmente. También puedes revocar el acceso desde tu

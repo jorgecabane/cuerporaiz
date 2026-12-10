@@ -7,7 +7,7 @@ import { emailBaseLayout, emailCtaStyle } from "./base-layout";
 import { escapeHtml } from "./utils";
 import type { EmailBranding } from "./branding";
 
-const DEFAULT_FROM = process.env.EMAIL_FROM ?? `Cuerpo Raíz <onboarding@resend.dev>`;
+const DEFAULT_FROM = process.env.EMAIL_FROM ?? "onboarding@resend.dev";
 
 function fromForBranding(b: EmailBranding): string {
   return process.env.EMAIL_FROM ?? `${b.centerName} <onboarding@resend.dev>`;

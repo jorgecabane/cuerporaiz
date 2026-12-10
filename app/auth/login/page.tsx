@@ -4,11 +4,12 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { SITE_NAME } from "@/lib/constants/copy";
+import { useBranding } from "@/components/providers/BrandingProvider";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { safeCallbackUrl } from "@/lib/domain/auth-redirect";
 
 function LoginForm() {
+  const { centerName } = useBranding();
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
@@ -19,7 +20,7 @@ function LoginForm() {
   const centerId =
     searchParams.get("center") ??
     process.env.NEXT_PUBLIC_DEFAULT_CENTER_SLUG ??
-    "cuerporaiz";
+    "";
   const [error, setError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
   const [resendStatus, setResendStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -80,7 +81,7 @@ function LoginForm() {
     <div className="min-h-[80vh] flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-[var(--space-8)] shadow-[var(--shadow-md)]">
         <h1 className="font-display text-section text-[var(--color-primary)] mb-[var(--space-6)]">
-          Entrar a {SITE_NAME}
+          Entrar a {centerName}
         </h1>
 
         {isReset && (
