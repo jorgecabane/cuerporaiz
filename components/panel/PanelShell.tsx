@@ -392,7 +392,8 @@ function UserAvatar({
       aria-hidden
     >
       {imageUrl ? (
-        <Image src={imageUrl} alt="" fill sizes={`${size}px`} className="object-cover" />
+        // unoptimized: las fotos vienen de cualquier dominio (Google, Blob, Sanity…), no solo de images.remotePatterns.
+        <Image src={imageUrl} alt="" fill sizes={`${size}px`} className="object-cover" unoptimized />
       ) : (
         initials || "·"
       )}
