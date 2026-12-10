@@ -240,7 +240,7 @@ export default async function HomePage() {
                 key={section.id}
                 title={section.title ?? undefined}
                 subtitle={section.subtitle ?? undefined}
-                items={toFaqItems(section.items)}
+                items={toFaqItems(section.items, plans.find((p) => p.isTrial) ?? null)}
                 limit={HOME_FAQ_LIMIT}
               />
             );

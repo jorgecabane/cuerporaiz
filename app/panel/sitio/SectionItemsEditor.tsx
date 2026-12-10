@@ -350,7 +350,7 @@ const FIELD_LABELS: Record<string, {
   },
   faq: {
     title: "Pregunta",
-    description: "Respuesta",
+    description: "Respuesta (escribe {precio_prueba} y se reemplaza por el precio de la clase de prueba, o \"gratis\")",
   },
   playlist: {
     title: "Texto del botón secundario (opcional)",
