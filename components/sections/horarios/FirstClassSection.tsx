@@ -2,7 +2,16 @@ import Link from "next/link";
 import { CTAS } from "@/lib/constants/copy";
 
 /** "Tu primera clase": texto configurable (una idea por línea) + CTA a la clase de prueba. */
-export function FirstClassSection({ lines, headingId = "first-class-heading" }: { lines: string[]; headingId?: string }) {
+export function FirstClassSection({
+  lines,
+  headingId = "first-class-heading",
+  trialCta,
+}: {
+  lines: string[];
+  headingId?: string;
+  /** Clase de prueba pagada: el botón lleva a comprarla (ver publicTrialCta). */
+  trialCta?: { label: string; href: string } | null;
+}) {
   if (lines.length === 0) return null;
   return (
     <section className="px-[var(--space-4)] py-[var(--space-16)] md:px-[var(--space-8)]" aria-labelledby={headingId}>
@@ -13,10 +22,10 @@ export function FirstClassSection({ lines, headingId = "first-class-heading" }: 
             Tu primera clase
           </h2>
           <Link
-            href="/auth/login?callbackUrl=/panel/reservas%3Ftrial%3D1"
+            href={trialCta?.href ?? "/auth/login?callbackUrl=/panel/reservas%3Ftrial%3D1"}
             className="mt-[var(--space-5)] inline-flex rounded-[var(--radius-md)] bg-[var(--color-primary)] px-[var(--space-5)] py-[var(--space-3)] text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-hover)]"
           >
-            {CTAS.clasePrueba}
+            {trialCta?.label ?? CTAS.clasePrueba}
           </Link>
         </div>
         <ul className="list-disc space-y-[var(--space-2)] pl-[var(--space-5)] text-[var(--color-text)]">

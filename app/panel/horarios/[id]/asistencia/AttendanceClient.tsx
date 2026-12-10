@@ -7,6 +7,7 @@ import type { ReservationStatus } from "@/lib/domain";
 import type { WaitlistEntryWithUserDto } from "@/lib/dto/waitlist-dto";
 import { toast } from "@/components/ui/Toast";
 import { AttendanceListSkeleton } from "@/components/ui/PanelSkeletons";
+import { TrialBadge } from "@/components/panel/reservas/TrialBadge";
 
 export interface Attendee {
   reservationId: string;
@@ -14,6 +15,7 @@ export interface Attendee {
   userName: string | null;
   userEmail: string;
   status: ReservationStatus;
+  isTrial?: boolean;
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -159,6 +161,7 @@ export function AttendanceClient({
               <div className="min-w-0">
                 <p className="font-medium text-[var(--color-text)] truncate">
                   {a.userName || a.userEmail}
+                  {a.isTrial && <TrialBadge />}
                 </p>
                 {a.userName && (
                   <p className="text-xs text-[var(--color-text-muted)] truncate">{a.userEmail}</p>

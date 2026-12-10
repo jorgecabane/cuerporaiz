@@ -20,6 +20,7 @@ import { localYmdFromDate } from "@/lib/datetime/local-ymd";
 import { CalendarHomeSkeleton } from "@/components/ui/PanelSkeletons";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatPriceOrFree } from "@/lib/domain/money";
+import { trialCtaCopy, type TrialCta } from "@/lib/domain/trial-cta";
 
 const RESERVATIONS_PAGE_SIZE = 50;
 
@@ -29,6 +30,7 @@ export interface ClassAttendanceDto {
   userName: string | null;
   userEmail: string;
   status: string;
+  isTrial?: boolean;
 }
 
 interface PanelHomeCalendarProps {
@@ -36,6 +38,8 @@ interface PanelHomeCalendarProps {
   weekStartDay: number;
   role: Role;
   showClassRosterToStudents: boolean;
+  /** Clase de prueba del alumno. "buy" = es pagada y aún no la compra: tocar una clase de prueba muestra el precio. */
+  trialCta?: TrialCta | null;
 }
 
 export function PanelHomeCalendar({
@@ -43,6 +47,7 @@ export function PanelHomeCalendar({
   weekStartDay,
   role,
   showClassRosterToStudents,
+  trialCta = null,
 }: PanelHomeCalendarProps) {
   const [liveClasses, setLiveClasses] = useState<LiveClassDto[]>([]);
   const [staffClassesOnly, setStaffClassesOnly] = useState<LiveClassDto[]>([]);
@@ -72,6 +77,8 @@ export function PanelHomeCalendar({
   const [attendanceLoadingId, setAttendanceLoadingId] = useState<string | null>(null);
   const [trialConfirmFor, setTrialConfirmFor] = useState<string | null>(null);
   const [needsPlanMessage, setNeedsPlanMessage] = useState<string | null>(null);
+  const [trialBuyOpen, setTrialBuyOpen] = useState(false);
+  const trialBuy = trialCta?.kind === "buy" ? trialCtaCopy(trialCta) : null;
   const [myWaitlist, setMyWaitlist] = useState<WaitlistEntryDto[]>([]);
   const [joinWaitlistLoadingId, setJoinWaitlistLoadingId] = useState<string | null>(null);
   const [leaveWaitlistLoadingId, setLeaveWaitlistLoadingId] = useState<string | null>(null);
@@ -428,7 +435,9 @@ export function PanelHomeCalendar({
     if (!userPlanId && isStudentRole(role)) {
       const target = liveClasses.find((c) => c.id === liveClassId);
       if (target?.acceptsTrialReservations) {
-        setTrialConfirmFor(liveClassId);
+        // Prueba pagada y aún no comprada: mostrar el precio de una, sin el paso "¿reservar?".
+        if (trialBuy) setTrialBuyOpen(true);
+        else setTrialConfirmFor(liveClassId);
         return;
       }
     }
@@ -598,6 +607,21 @@ export function PanelHomeCalendar({
         }}
         onCancel={() => setTrialConfirmFor(null)}
       />
+      {trialBuy && (
+        <ConfirmDialog
+          open={trialBuyOpen}
+          title={trialBuy.banner.replace(/\.$/, "")}
+          description="Cómprala y después la reservas en una clase marcada como clase de prueba. Tienes 30 días para usarla."
+          confirmLabel="Comprar clase de prueba"
+          cancelLabel="Cancelar"
+          variant="neutral"
+          onConfirm={() => {
+            setTrialBuyOpen(false);
+            router.push(trialBuy.href);
+          }}
+          onCancel={() => setTrialBuyOpen(false)}
+        />
+      )}
       <ConfirmDialog
         open={needsPlanMessage !== null}
         title="Necesitas un plan para reservar"

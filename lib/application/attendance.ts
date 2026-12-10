@@ -56,6 +56,8 @@ export interface ClassAttendanceDto {
   userName: string | null;
   userEmail: string;
   status: ReservationStatus;
+  /** Viene por clase de prueba (el staff lo ve en la lista). */
+  isTrial: boolean;
 }
 
 /**
@@ -85,9 +87,17 @@ const ATTENDANCE_STATUSES: ReservationStatus[] = ["CONFIRMED", "ATTENDED", "NO_S
 function toAttendanceDto(r: {
   id: string;
   status: string;
+  isTrial: boolean;
   user: { id: string; name: string | null; email: string };
 }): ClassAttendanceDto {
-  return { reservationId: r.id, userId: r.user.id, userName: r.user.name, userEmail: r.user.email, status: r.status as ReservationStatus };
+  return {
+    reservationId: r.id,
+    userId: r.user.id,
+    userName: r.user.name,
+    userEmail: r.user.email,
+    status: r.status as ReservationStatus,
+    isTrial: r.isTrial,
+  };
 }
 
 /**

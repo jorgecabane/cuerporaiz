@@ -5,11 +5,11 @@ import { ComprarPlanButton } from "@/app/planes/ComprarPlanButton";
 import SuscribirmeButton from "@/app/planes/SuscribirmeButton";
 import { formatMoney } from "@/lib/domain/money";
 import Link from "next/link";
+import { planFeatures } from "@/lib/domain/plan-features";
 import {
   groupStorePlans,
   monthlyEquivalent,
   PERIOD_LABELS,
-  PERIOD_VALIDITY,
   pricePerClass,
 } from "@/lib/domain/store-plans";
 
@@ -105,32 +105,6 @@ function PriceNotes({ plan }: { plan: SerializedPlan }) {
   );
 }
 
-function planFeatures(plan: SerializedPlan, showMonthly: boolean): string[] {
-  const isLibrary = plan.type !== "LIVE";
-  const features: string[] = [];
-  if (isLibrary) {
-    features.push(plan.packContents ?? "Acceso a toda la biblioteca");
-  } else {
-    if (plan.maxReservations === 1) {
-      features.push("1 clase");
-      return features;
-    }
-    features.push(plan.maxReservations != null ? `Máx. ${plan.maxReservations} clases` : "Clases ilimitadas");
-    if (plan.maxReservationsPerDay != null) features.push(`Máx. ${plan.maxReservationsPerDay} por día`);
-    if (plan.maxReservationsPerWeek != null) features.push(`Máx. ${plan.maxReservationsPerWeek} por semana`);
-    if (plan.maxReservationsPerMonth != null) features.push(`Máx. ${plan.maxReservationsPerMonth} por mes`);
-  }
-  if (showMonthly) {
-    features.push("Se renueva automáticamente");
-  } else if (!isLibrary && plan.validityPeriod != null && PERIOD_VALIDITY[plan.validityPeriod]) {
-    features.push(PERIOD_VALIDITY[plan.validityPeriod]);
-  } else if (plan.validityDays != null) {
-    features.push(`Válido ${plan.validityDays} días`);
-  } else if (isLibrary && plan.validityPeriod == null) {
-    features.push("Tuyas para siempre, sin vencimiento");
-  }
-  return features;
-}
 
 function PlanCard({
   plan,

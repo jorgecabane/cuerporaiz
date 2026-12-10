@@ -12,7 +12,8 @@ type ConfirmDialogProps = {
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: "danger" | "warning";
+  /** "neutral": acción normal (ej. comprar), sin ícono de alerta. */
+  variant?: "danger" | "warning" | "neutral";
   loading?: boolean;
 };
 
@@ -53,7 +54,9 @@ export function ConfirmDialog({
   const confirmColors =
     variant === "danger"
       ? "bg-[var(--color-error)] hover:bg-[var(--color-error)]/90 text-white"
-      : "bg-[var(--color-secondary)] hover:bg-[var(--color-secondary-hover)] text-white";
+      : variant === "neutral"
+        ? "bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white"
+        : "bg-[var(--color-secondary)] hover:bg-[var(--color-secondary-hover)] text-white";
 
   return createPortal(
     <div
@@ -73,9 +76,11 @@ export function ConfirmDialog({
       {/* Dialog */}
       <div className="relative z-10 w-full max-w-sm rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-lg)]">
         <div className="flex items-start gap-3">
-          <div className="shrink-0 rounded-full bg-[var(--color-error-bg)] p-2">
-            <AlertTriangle className="h-5 w-5 text-[var(--color-error)]" aria-hidden />
-          </div>
+          {variant !== "neutral" && (
+            <div className="shrink-0 rounded-full bg-[var(--color-error-bg)] p-2">
+              <AlertTriangle className="h-5 w-5 text-[var(--color-error)]" aria-hidden />
+            </div>
+          )}
           <div className="min-w-0">
             <h2 id="confirm-title" className="text-base font-semibold text-[var(--color-text)]">
               {title}

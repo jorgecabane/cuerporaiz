@@ -4,10 +4,10 @@ import {
   cancelReservationUseCase,
   cancelReservationByStaffUseCase,
   listMyReservationsPaginated,
-  canShowTrialCta,
   isUserTrialEligible,
 } from "./reserve-class";
 import type { Reservation, LiveClass } from "@/lib/domain";
+import { isFirstTimer } from "./trial-class";
 
 const mocks = vi.hoisted(() => ({
   reservationRepository: {
@@ -46,6 +46,7 @@ const mocks = vi.hoisted(() => ({
   emailPreferenceRepository: { isEnabled: vi.fn(async () => true) },
 }));
 
+vi.mock("./trial-class", () => ({ getTrialOffer: vi.fn(async () => null), isFirstTimer: vi.fn(async () => true) }));
 vi.mock("@/lib/adapters/db", () => ({
   centerRepository: mocks.centerRepository,
   liveClassRepository: mocks.liveClassRepository,
@@ -823,107 +824,28 @@ describe("hasTrialReservation contract — regresión Bug A", () => {
   });
 });
 
-describe("canShowTrialCta — cliente migrado", () => {
-  const userId = "user-1";
-  const centerId = "center-1";
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.centerRepository.findById.mockResolvedValue({
-      id: centerId,
-      allowTrialClassPerPerson: true,
-    });
-  });
-
-  it("retorna false cuando la membresía está marcada como cliente migrado", async () => {
-    mocks.userRepository.findMembership.mockResolvedValue({
-      role: "STUDENT",
-      isLegacyClient: true,
-    });
-
-    const result = await canShowTrialCta(userId, centerId);
-
-    expect(result).toBe(false);
-    expect(mocks.reservationRepository.findByUserIdAndCenterPaginated).not.toHaveBeenCalled();
-  });
-});
-
 describe("isUserTrialEligible", () => {
-  const userId = "user-1";
-  const centerId = "center-1";
-
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.userPlanRepository.findActiveByUserAndCenter.mockResolvedValue([]);
   });
 
-  it("retorna true cuando centro permite trial, no es legacy, no usó el trial y no tiene plan", async () => {
-    mocks.centerRepository.findById.mockResolvedValue({
-      id: centerId,
-      allowTrialClassPerPerson: true,
-    });
-    mocks.userRepository.findMembership.mockResolvedValue({
-      role: "STUDENT",
-      isLegacyClient: false,
-    });
-    mocks.reservationRepository.hasTrialReservation.mockResolvedValue(false);
-
-    expect(await isUserTrialEligible(userId, centerId)).toBe(true);
+  it("delegado en isFirstTimer: primera vez → ve las clases de prueba", async () => {
+    vi.mocked(isFirstTimer).mockResolvedValueOnce(true);
+    expect(await isUserTrialEligible("user-1", "center-1")).toBe(true);
   });
 
-  it("retorna false si el centro tiene trial deshabilitado", async () => {
-    mocks.centerRepository.findById.mockResolvedValue({
-      id: centerId,
-      allowTrialClassPerPerson: false,
-    });
-
-    expect(await isUserTrialEligible(userId, centerId)).toBe(false);
-    expect(mocks.userRepository.findMembership).not.toHaveBeenCalled();
+  it("no viene por primera vez (ver P2–P5 en trial-class.test.ts) → no", async () => {
+    vi.mocked(isFirstTimer).mockResolvedValueOnce(false);
+    expect(await isUserTrialEligible("user-1", "center-1")).toBe(false);
   });
 
-  it("retorna false si el cliente está marcado como migrado", async () => {
-    mocks.centerRepository.findById.mockResolvedValue({
-      id: centerId,
-      allowTrialClassPerPerson: true,
-    });
-    mocks.userRepository.findMembership.mockResolvedValue({
-      role: "STUDENT",
-      isLegacyClient: true,
-    });
-
-    expect(await isUserTrialEligible(userId, centerId)).toBe(false);
-    expect(mocks.reservationRepository.hasTrialReservation).not.toHaveBeenCalled();
-  });
-
-  it("retorna false si el cliente ya consumió el trial", async () => {
-    mocks.centerRepository.findById.mockResolvedValue({
-      id: centerId,
-      allowTrialClassPerPerson: true,
-    });
-    mocks.userRepository.findMembership.mockResolvedValue({
-      role: "STUDENT",
-      isLegacyClient: false,
-    });
-    mocks.reservationRepository.hasTrialReservation.mockResolvedValue(true);
-
-    expect(await isUserTrialEligible(userId, centerId)).toBe(false);
-  });
-
-  it("retorna false si el cliente ya tiene un plan LIVE activo (no necesita trial)", async () => {
-    mocks.centerRepository.findById.mockResolvedValue({
-      id: centerId,
-      allowTrialClassPerPerson: true,
-    });
-    mocks.userRepository.findMembership.mockResolvedValue({
-      role: "STUDENT",
-      isLegacyClient: false,
-    });
-    mocks.reservationRepository.hasTrialReservation.mockResolvedValue(false);
+  it("ya compró su clase de prueba (y no es primera vez) → sí, para ver dónde usarla", async () => {
+    vi.mocked(isFirstTimer).mockResolvedValueOnce(false);
     mocks.userPlanRepository.findActiveByUserAndCenter.mockResolvedValue([
-      { id: "up-1", planId: "p-1", classesTotal: 10, classesUsed: 0, validUntil: null, status: "ACTIVE", validFrom: new Date("2026-01-01") },
+      { id: "up-trial", planId: "p-trial", status: "ACTIVE", paymentStatus: "PAID", classesTotal: 1, classesUsed: 0, validFrom: new Date(Date.now() - 1000), validUntil: null, subscriptionId: null },
     ]);
-    mocks.planRepository.findById.mockResolvedValue({ id: "p-1", type: "LIVE" });
-
-    expect(await isUserTrialEligible(userId, centerId)).toBe(false);
+    mocks.planRepository.findById.mockResolvedValueOnce({ id: "p-trial", type: "LIVE", isTrial: true });
+    expect(await isUserTrialEligible("user-1", "center-1")).toBe(true);
   });
 });

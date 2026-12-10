@@ -21,6 +21,7 @@ import {
 import { ReservationListSkeleton } from "@/components/ui/PanelSkeletons";
 import { useTimezone } from "@/components/providers/TimezoneProvider";
 import type { ClassRosterEntryDto } from "@/lib/dto/class-roster-dto";
+import { trialCtaCopy, type TrialCta } from "@/lib/domain/trial-cta";
 
 const RESERVATIONS_PAGE_SIZE = 50;
 
@@ -56,7 +57,8 @@ export function ReservasPanel({
     liveClassId: string;
     plans: UserPlanOptionDto[];
   } | null>(null);
-  const [showTrialCta, setShowTrialCta] = useState(false);
+  const [trialCta, setTrialCta] = useState<TrialCta | null>(null);
+  const trialCopy = trialCta ? trialCtaCopy(trialCta) : null;
   const [rosterByClassId, setRosterByClassId] = useState<Record<string, ClassRosterEntryDto[]>>({});
 
   const loadRoster = useCallback(async (liveClassIds: string[]) => {
@@ -111,8 +113,8 @@ export function ReservasPanel({
     if (isStudentRole(role)) {
       fetch("/api/reservations/can-show-trial-cta")
         .then((r) => (r.ok ? r.json() : {}))
-        .then((data: { showTrialCta?: boolean }) => setShowTrialCta(Boolean(data.showTrialCta)))
-        .catch(() => setShowTrialCta(false));
+        .then((data: { trialCta?: TrialCta | null }) => setTrialCta(data.trialCta ?? null))
+        .catch(() => setTrialCta(null));
     }
   }, [role]);
 
@@ -248,13 +250,13 @@ export function ReservasPanel({
             >
               Ver planes
             </Link>
-            {showTrialCta && (
+            {trialCopy && (
               <Link
-                href="/panel"
+                href={trialCopy.href}
                 onClick={() => setReserveError(null)}
                 className="inline-flex items-center justify-center rounded-[var(--radius-md)] border-2 border-[var(--color-primary)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] cursor-pointer"
               >
-                Reservar clase de prueba gratis
+                {trialCopy.action}
               </Link>
             )}
             <button
@@ -312,16 +314,16 @@ export function ReservasPanel({
         </div>
       )}
 
-      {showTrialCta && isStudentRole(role) && !reserveError && (
+      {trialCopy && isStudentRole(role) && !reserveError && (
         <div className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-primary)] bg-[var(--color-primary-light)]/30 p-3">
           <p className="text-sm text-[var(--color-text)]">
-            Puedes reservar una clase de prueba gratis.
+            {trialCopy.sentence}
           </p>
           <Link
-            href="/panel"
+            href={trialCopy.href}
             className="mt-2 inline-block text-sm font-medium text-[var(--color-primary)] hover:underline"
           >
-            Ver calendario en Home
+            {trialCta?.kind === "buy" ? trialCopy.action : "Ver calendario en Home"}
           </Link>
         </div>
       )}

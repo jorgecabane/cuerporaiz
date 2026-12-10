@@ -58,7 +58,7 @@ export async function loadWeekSchedule(centerId: string, timeZone: string) {
 
 /** Planes presenciales para el sidebar del calendario. */
 export function toLivePlans(plans: Plan[]) {
-  const live = plans.filter((p) => p.type === "LIVE");
+  const live = plans.filter((p) => p.type === "LIVE" && !p.isTrial);
   // Con mensuales y trimestrales, la barra lateral muestra solo el período más corto.
   const shortest = groupStorePlans(live).periods[0];
   return live

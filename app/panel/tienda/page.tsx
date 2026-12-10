@@ -11,6 +11,8 @@ import { TiendaPlans } from "./TiendaPlans";
 import { liveModalityLabel } from "@/lib/domain/store-plans";
 import type { SerializedPlan } from "./TiendaPlans";
 import { serializePlan } from "./serialize-plan";
+import { isFirstTimer } from "@/lib/application/trial-class";
+import { visibleStorePlans } from "@/lib/domain/store-plans";
 import { getLibraryPacks } from "@/lib/application/get-library-packs";
 import { describePackContents } from "@/lib/domain/library-pack";
 import { pendingTransferOrderWhere, pendingTransferTicketWhere } from "@/lib/application/pending-transfers";
@@ -85,7 +87,9 @@ export default async function TiendaPage({ searchParams }: Props) {
     validUntil: up.validUntil?.toISOString() ?? null,
   }));
 
-  const serializedPlans: SerializedPlan[] = plans.map((p) =>
+  // La clase de prueba solo se ofrece a quien viene por primera vez.
+  const canBuyTrial = await isFirstTimer(userId, centerId);
+  const serializedPlans: SerializedPlan[] = visibleStorePlans(plans, canBuyTrial).map((p) =>
     serializePlan(p, packByPlanId.has(p.id) ? describePackContents(packByPlanId.get(p.id)!) : null),
   );
 

@@ -9,6 +9,7 @@ import { ClassRosterAccordion } from "./ClassRosterAccordion";
 import { Button } from "@/components/ui/Button";
 import { useTimezone } from "@/components/providers/TimezoneProvider";
 import { formatSpotsAvailable } from "@/lib/domain/spots";
+import { TrialBadge } from "./TrialBadge";
 
 function formatDateAndTime(startsAtIso: string, durationMinutes: number, tz: string): string {
   const start = new Date(startsAtIso);
@@ -47,7 +48,7 @@ export interface ClassCardProps {
   /** Solo para alumno: id de la clase que está cargando (reservando) */
   actionLoadingId?: string | null;
   /** Variante staff: lista de asistentes (reservationId, userName, status) */
-  attendees?: Array<{ reservationId: string; userName: string | null; userEmail: string; status: string }>;
+  attendees?: Array<{ reservationId: string; userName: string | null; userEmail: string; status: string; isTrial?: boolean }>;
   /** Variante staff: callback para marcar asistencia */
   onMarkAttendance?: (reservationId: string, status: "ATTENDED" | "NO_SHOW") => void;
   /** Variante staff: reservationId que está cargando */
@@ -212,6 +213,7 @@ export function ClassCard({
                             >
                               <span className="text-[var(--color-text)]">
                                 {a.userName || a.userEmail}
+                                {a.isTrial && <TrialBadge />}
                               </span>
                               <span className="flex gap-1 flex-wrap">
                                 {onMarkAttendance && (
@@ -314,6 +316,7 @@ export function ClassCard({
                         >
                           <span className="text-[var(--color-text)]">
                             {a.userName || a.userEmail}
+                            {a.isTrial && <TrialBadge />}
                           </span>
                           {onMarkAttendance && (
                             <span className="flex gap-1">

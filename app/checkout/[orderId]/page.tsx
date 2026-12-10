@@ -2,6 +2,8 @@ import { auth } from "@/auth";
 import { redirect, notFound } from "next/navigation";
 import { centerRepository, orderRepository, planRepository, mercadopagoConfigRepository } from "@/lib/adapters/db";
 import { CheckoutOrderClient } from "./CheckoutOrderClient";
+import { classCountLabel } from "@/lib/domain/plan-features";
+import { PERIOD_VALIDITY } from "@/lib/domain/store-plans";
 
 interface Props {
   params: Promise<{ orderId: string }>;
@@ -10,8 +12,8 @@ interface Props {
 function planMetaText(plan: { validityDays: number | null; validityPeriod: string | null; maxReservations: number | null }): string {
   const parts: string[] = [];
   if (plan.validityDays != null) parts.push(`vigencia ${plan.validityDays} días`);
-  else if (plan.validityPeriod) parts.push(`vigencia ${plan.validityPeriod.toLowerCase()}`);
-  if (plan.maxReservations != null) parts.push(`${plan.maxReservations} clases`);
+  else if (plan.validityPeriod && PERIOD_VALIDITY[plan.validityPeriod]) parts.push(PERIOD_VALIDITY[plan.validityPeriod].toLowerCase());
+  if (plan.maxReservations != null) parts.push(classCountLabel(plan.maxReservations));
   return parts.join(" · ");
 }
 

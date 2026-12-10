@@ -64,6 +64,8 @@ export interface ILiveClassRepository {
   /** Cuenta instancias activas desvinculadas de una serie (seriesId=null) con startsAt >= from. */
   countDetachedBySeriesFromDate(originalSeriesId: string, centerId: string, from: Date): Promise<number>;
   countConfirmedReservations(liveClassId: string): Promise<number>;
+  /** Reservas de prueba confirmadas (para respetar `trialCapacity`). */
+  countConfirmedTrialReservations(liveClassId: string): Promise<number>;
   /** Mapa liveClassId → reservas CONFIRMED para varias clases (una sola query). */
   countConfirmedByLiveClassIds(liveClassIds: string[]): Promise<Map<string, number>>;
   create(centerId: string, data: CreateLiveClassInput): Promise<LiveClass>;

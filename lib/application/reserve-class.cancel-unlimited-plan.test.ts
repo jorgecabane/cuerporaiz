@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("./trial-class", () => ({ getTrialOffer: vi.fn(async () => null), isFirstTimer: vi.fn(async () => true) }));
 vi.mock("@/lib/adapters/db", () => ({
   reservationRepository: mocks.reservationRepository,
   liveClassRepository: mocks.liveClassRepository,
