@@ -2243,3 +2243,13 @@ export async function removeTrialPlan(centerSlug: string): Promise<void> {
     await prisma.plan.delete({ where: { id: plan.id } });
   }
 }
+
+/** Cambia la foto de un usuario (para probar avatares externos, ej. Google). Devuelve la anterior. */
+export async function setUserImageUrl(email: string, imageUrl: string | null): Promise<string | null | undefined> {
+  const prisma = await getPrisma();
+  if (!prisma) return undefined;
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) return undefined;
+  await prisma.user.update({ where: { id: user.id }, data: { imageUrl } });
+  return user.imageUrl;
+}
