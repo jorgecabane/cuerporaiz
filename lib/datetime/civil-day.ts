@@ -151,3 +151,16 @@ export function civilDateTimeInTzToUtc(
   const offsetMs = getTzOffsetMs(guess, timeZone);
   return new Date(guess.getTime() - offsetMs);
 }
+
+/**
+ * "Hoy" en `timeZone` como Date a medianoche LOCAL del runtime, para hacer
+ * aritmética de calendario con getDate()/setDate()/getDay().
+ *
+ * Server (Vercel, UTC) y browser (Chile) obtienen los mismos getters locales,
+ * así el HTML del SSR coincide con la hidratación. `new Date()` a secas no:
+ * a las 22:50 de Chile el server ya está en el día siguiente.
+ */
+export function civilTodayAsLocalDate(timeZone: string, now: Date = new Date()): Date {
+  const { year, month, day } = civilYearMonthDayInTz(now, timeZone);
+  return new Date(year, month - 1, day);
+}

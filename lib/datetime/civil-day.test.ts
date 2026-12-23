@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import {
   civilDateTimeInTzToUtc,
   civilDayKeyInTz,
   civilDayOfWeekInTz,
+  civilTodayAsLocalDate,
   civilHourMinuteInTz,
   civilYearMonthDayInTz,
 } from "./civil-day";
@@ -165,5 +166,37 @@ describe("civilDateTimeInTzToUtc", () => {
 
     expect(civilHourMinuteInTz(beforeDst, "America/Santiago").hour).toBe(20);
     expect(civilHourMinuteInTz(afterDst, "America/Santiago").hour).toBe(20);
+  });
+});
+
+describe("civilTodayAsLocalDate", () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = originalTz;
+  });
+
+  // 22:50 Chile (verano, UTC-3) del martes 22-dic = 01:50 UTC del miércoles 23.
+  const now = new Date("2026-12-23T01:50:00Z");
+
+  function localFields(runtimeTz: string) {
+    process.env.TZ = runtimeTz;
+    const d = civilTodayAsLocalDate("America/Santiago", now);
+    return { y: d.getFullYear(), m: d.getMonth(), d: d.getDate(), dow: d.getDay(), h: d.getHours() };
+  }
+
+  it("server UTC y browser Chile ven el mismo día civil del centro (martes 22-dic)", () => {
+    const server = localFields("UTC");
+    const client = localFields("America/Santiago");
+    expect(server).toEqual({ y: 2026, m: 11, d: 22, dow: 2, h: 0 });
+    expect(client).toEqual(server);
+  });
+
+  it("new Date() con getters locales sí difiere entre runtimes (el bug)", () => {
+    process.env.TZ = "UTC";
+    const serverDay = new Date(now).getDate();
+    process.env.TZ = "America/Santiago";
+    const clientDay = new Date(now).getDate();
+    expect(serverDay).toBe(23);
+    expect(clientDay).toBe(22);
   });
 });

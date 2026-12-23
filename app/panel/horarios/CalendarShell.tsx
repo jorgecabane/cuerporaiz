@@ -16,6 +16,7 @@ import { ListCalendar } from "./ListCalendar";
 import { batchCancelLiveClasses } from "./actions";
 import { useTimezone } from "@/components/providers/TimezoneProvider";
 import { localYmdFromDate } from "@/lib/datetime/local-ymd";
+import { civilTodayAsLocalDate } from "@/lib/datetime/civil-day";
 
 type ViewMode = "day" | "week" | "month" | "list";
 
@@ -60,12 +61,22 @@ function addDays(d: Date, n: number): Date {
   return copy;
 }
 
-function formatShortDate(d: Date, tz: string): string {
-  return d.toLocaleDateString("es-CL", { timeZone: tz, day: "numeric", month: "short" });
+/**
+ * Las fechas del calendario son días civiles a medianoche local del runtime
+ * (ver civilTodayAsLocalDate). Se formatean como UTC-midnight con timeZone "UTC"
+ * para que server (UTC) y browser (Chile) rendericen el mismo label.
+ */
+function formatCivilDate(d: Date, options: Intl.DateTimeFormatOptions): string {
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+    .toLocaleDateString("es-CL", { ...options, timeZone: "UTC" });
 }
 
-function formatMonthYear(d: Date, tz: string): string {
-  return d.toLocaleDateString("es-CL", { timeZone: tz, month: "long", year: "numeric" });
+function formatShortDate(d: Date): string {
+  return formatCivilDate(d, { day: "numeric", month: "short" });
+}
+
+function formatMonthYear(d: Date): string {
+  return formatCivilDate(d, { month: "long", year: "numeric" });
 }
 
 export function CalendarShell({
@@ -78,7 +89,7 @@ export function CalendarShell({
   const router = useRouter();
   const tz = useTimezone();
   const [view, setView] = useState<ViewMode>("week");
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(() => civilTodayAsLocalDate(tz));
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [holidayDates, setHolidayDates] = useState<Set<string>>(new Set());
@@ -196,7 +207,7 @@ export function CalendarShell({
 
   function navigate(dir: -1 | 0 | 1) {
     if (dir === 0) {
-      setCurrentDate(new Date());
+      setCurrentDate(civilTodayAsLocalDate(tz));
       return;
     }
     const d = new Date(currentDate);
@@ -212,13 +223,13 @@ export function CalendarShell({
   function getDateLabel(): string {
     switch (view) {
       case "day":
-        return currentDate.toLocaleDateString("es-CL", { timeZone: tz, weekday: "long", day: "numeric", month: "long" });
+        return formatCivilDate(currentDate, { weekday: "long", day: "numeric", month: "long" });
       case "week": {
         const ws = startOfWeek(currentDate, weekStartDay);
-        return `${formatShortDate(ws, tz)} — ${formatShortDate(addDays(ws, 6), tz)}`;
+        return `${formatShortDate(ws)} — ${formatShortDate(addDays(ws, 6))}`;
       }
       case "month":
-        return formatMonthYear(currentDate, tz);
+        return formatMonthYear(currentDate);
       case "list":
         return "Próximos 30 días";
     }

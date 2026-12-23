@@ -6,7 +6,8 @@ import type { CenterHoliday } from "@/lib/domain";
 import { createHoliday, deleteHoliday } from "./actions";
 import { formatHolidayDateDisplay, holidayCalendarKey } from "@/lib/domain/holiday-date";
 import { toast } from "@/components/ui/Toast";
-import { localYmdFromDate } from "@/lib/datetime/local-ymd";
+import { civilDayKeyInTz } from "@/lib/datetime/civil-day";
+import { useTimezone } from "@/components/providers/TimezoneProvider";
 
 interface Props {
   holidays: CenterHoliday[];
@@ -14,6 +15,7 @@ interface Props {
 
 export function HolidayList({ holidays }: Props) {
   const router = useRouter();
+  const tz = useTimezone();
   const [isPending, startTransition] = useTransition();
   const [showForm, setShowForm] = useState(false);
   const [dateValue, setDateValue] = useState("");
@@ -43,7 +45,7 @@ export function HolidayList({ holidays }: Props) {
     startTransition(() => deleteHoliday(id));
   }
 
-  const todayKey = localYmdFromDate(new Date());
+  const todayKey = civilDayKeyInTz(new Date(), tz);
   const upcomingHolidays = holidays.filter((h) => holidayCalendarKey(h.date) >= todayKey);
   const pastHolidays = holidays.filter((h) => holidayCalendarKey(h.date) < todayKey);
 
