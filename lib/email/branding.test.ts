@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { SITE_NAME } from "@/lib/constants/copy";
 
 vi.mock("@/lib/adapters/db", () => ({
   centerRepository: { findById: vi.fn() },
@@ -23,7 +24,7 @@ beforeEach(() => {
 describe("defaultBranding", () => {
   it("retorna branding base con defaults seguros", () => {
     const b = defaultBranding();
-    expect(b.centerName).toBe("Cuerpo Raíz");
+    expect(b.centerName).toBe(SITE_NAME);
     expect(b.colorPrimary).toBe(DEFAULT_BRAND_PRIMARY);
     expect(b.colorSecondary).toBe(DEFAULT_BRAND_SECONDARY);
     expect(b.timezone).toBe("America/Santiago");
@@ -70,7 +71,7 @@ describe("getEmailBranding", () => {
     findCenter.mockResolvedValue(null);
     findSite.mockResolvedValue(null);
     const b = await getEmailBranding("missing");
-    expect(b.centerName).toBe("Cuerpo Raíz");
+    expect(b.centerName).toBe(SITE_NAME);
     expect(b.timezone).toBe("America/Santiago");
     expect(b.logoUrl).toBeNull();
     expect(b.colorPrimary).toBe(DEFAULT_BRAND_PRIMARY);
