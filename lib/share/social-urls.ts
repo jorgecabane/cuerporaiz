@@ -3,11 +3,9 @@
  * Sin dependencias: testeables de forma aislada.
  */
 
-const SITE_NAME = "Cuerpo Raíz";
-
-/** Texto base para compartir (título + nombre del sitio). */
-export function buildShareText(title: string): string {
-  return `${title} — ${SITE_NAME}`;
+/** Texto base para compartir (título + nombre del centro). */
+export function buildShareText(title: string, siteName: string): string {
+  return `${title} — ${siteName}`;
 }
 
 export const shareLinks = {

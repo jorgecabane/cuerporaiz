@@ -328,7 +328,7 @@ const FIELD_LABELS: Record<string, {
   testimonials: {
     title: "Cita / Testimonio",
     description: "Nombre del autor",
-    linkUrl: "Detalle (ej: Retiro Rena-ser)",
+    linkUrl: "Detalle (ej: Retiro de otoño)",
   },
   "testimonials-stat": {
     title: "Valor (ej: 2022, 4+)",

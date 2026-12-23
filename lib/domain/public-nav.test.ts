@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { buildPublicNav, flattenNav, isNavGroup, NAV_GROUP_LABELS, type NavGroup } from "./public-nav";
+import { buildPublicNav, flattenNav, isNavGroup, PRACTICE_GROUP_LABEL, aboutGroupLabel, type NavGroup } from "./public-nav";
 
 const full = { aboutLabel: "Sobre Trini", faqEnabled: true, blogLabel: "Blog" };
 
 describe("buildPublicNav", () => {
   it("agrupa en los dos submenús, seguido de Blog y Contacto", () => {
     const nav = buildPublicNav(full);
-    expect(nav.map((i) => i.label)).toEqual([NAV_GROUP_LABELS.about, NAV_GROUP_LABELS.practice, "Blog", "Contacto"]);
+    expect(nav.map((i) => i.label)).toEqual([aboutGroupLabel(), PRACTICE_GROUP_LABEL, "Blog", "Contacto"]);
     const [about, practice] = nav as NavGroup[];
     expect(about.children.map((c) => c.href)).toEqual(["/sobre", "/preguntas-frecuentes"]);
     expect(practice.children.map((c) => c.href)).toEqual(["/horarios", "/catalogo", "/eventos"]);
@@ -28,7 +28,7 @@ describe("buildPublicNav", () => {
   it("un grupo con un solo link se muestra como link directo; sin links, desaparece", () => {
     expect(buildPublicNav({ ...full, faqEnabled: false })[0]).toEqual({ href: "/sobre", label: "Sobre Trini" });
     const nav = buildPublicNav({ aboutLabel: null, faqEnabled: false, blogLabel: null });
-    expect(nav.map((i) => i.label)).toEqual([NAV_GROUP_LABELS.practice, "Contacto"]);
+    expect(nav.map((i) => i.label)).toEqual([PRACTICE_GROUP_LABEL, "Contacto"]);
   });
 });
 

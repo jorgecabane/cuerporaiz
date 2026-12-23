@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 import { notFound } from "next/navigation";
 
 import { isSanityConfigured, sanityFetch } from "@/lib/sanity/client";
@@ -17,16 +18,18 @@ import { getDefaultCenter } from "@/lib/server/default-center";
 
 export const revalidate = 3600;
 
-const DEFAULT_HERO_TITLE = "Ideas sobre cuerpo, respiración y el camino de regreso a ti.";
-const DEFAULT_HERO_SUBTITLE =
-  "Ensayos, prácticas guiadas y crónicas desde la sala de Vitacura y los retiros.";
+const DEFAULT_HERO_TITLE = "Ideas, prácticas y novedades";
+const DEFAULT_HERO_SUBTITLE = "Artículos para acompañar tu práctica.";
 
-export const metadata: Metadata = {
-  title: "Blog — Cuerpo Raíz",
-  description:
-    "Ensayos, prácticas guiadas y crónicas sobre cuerpo, respiración y el camino de regreso a ti.",
-  alternates: { canonical: "/blog" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { centerName } = await getPublicSiteBranding();
+  const siteConfig = await loadHeroCopy();
+  return {
+    title: `Blog — ${centerName}`,
+    description: siteConfig?.blogHeroSubtitle ?? `Artículos y novedades de ${centerName}.`,
+    alternates: { canonical: "/blog" },
+  };
+}
 
 async function loadHeroCopy() {
   const center = await getDefaultCenter();

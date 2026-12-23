@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import type { NavGroup } from "@/lib/domain/public-nav";
 
-/** Submenú del header desktop (títulos en NAV_GROUP_LABELS). */
+/** Submenú del header desktop (títulos definidos en lib/domain/public-nav). */
 export function NavDropdown({ group, solid }: { group: NavGroup; solid: boolean }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

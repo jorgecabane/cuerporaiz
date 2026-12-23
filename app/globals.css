@@ -130,6 +130,11 @@ body {
 }
 
 /* ─── Overlay del hero ───────────────────────────────────────────────────── */
+/* Palabras en *cursiva* del título del hero: color configurable por centro (heroEmphasisColor). */
+.text-hero em {
+  color: var(--hero-emphasis, inherit);
+}
+
 .hero-overlay {
   background: linear-gradient(
     to top,

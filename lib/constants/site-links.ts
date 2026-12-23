@@ -11,7 +11,7 @@ export const SITE_LINK_SUGGESTIONS: SiteLinkSuggestion[] = [
   { href: "/#agenda", label: "Reserva tu lugar (agenda)", group: "home" },
   { href: "/#oferta", label: "Online", group: "home" },
   { href: "/#propuesta", label: "Propuesta", group: "home" },
-  { href: "/#sobre-trini", label: "Sobre Trini (preview)", group: "home" },
+  { href: "/#sobre-trini", label: "Quién guía (preview)", group: "home" },
   { href: "/#biblioteca-virtual", label: "Biblioteca virtual", group: "home" },
   { href: "/#proximos-eventos", label: "Próximos eventos", group: "home" },
   { href: "/#contacto", label: "Contacto", group: "home" },

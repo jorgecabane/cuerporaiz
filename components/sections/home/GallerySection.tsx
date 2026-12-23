@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { AnimateIn } from "@/components/ui/AnimateIn";
 import { ABOUT_IMAGE_CATEGORIES, type AboutImage } from "@/lib/domain/about-page";
+import type { SectionLayout } from "@/lib/domain/site-config";
 
 const MAX_PHOTOS = 6;
+/** Variante escalonada: 3 fotos grandes, la del medio más abajo. */
+const STAGGERED_PHOTOS = 3;
 
 type GallerySectionProps = {
   title?: string;
   subtitle?: string;
   images: AboutImage[];
+  /** "grid" (default): franja de 6 que mezcla categorías. "staggered": las 3 primeras según el orden de la galería. */
+  layout?: SectionLayout;
 };
 
 /** Alterna categorías (retiros, clases, la sala) para que la franja muestre de todo. */
@@ -25,8 +30,16 @@ function pickMixed(images: AboutImage[], max: number): AboutImage[] {
   return picked;
 }
 
-export function GallerySection({ title, subtitle, images }: GallerySectionProps) {
-  const photos = pickMixed(images, MAX_PHOTOS);
+function firstInOrder(images: AboutImage[], max: number): AboutImage[] {
+  return images
+    .filter((i) => i.visible)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .slice(0, max);
+}
+
+export function GallerySection({ title, subtitle, images, layout = "grid" }: GallerySectionProps) {
+  const staggered = layout === "staggered";
+  const photos = staggered ? firstInOrder(images, STAGGERED_PHOTOS) : pickMixed(images, MAX_PHOTOS);
   if (photos.length === 0) return null;
 
   return (
@@ -56,15 +69,25 @@ export function GallerySection({ title, subtitle, images }: GallerySectionProps)
           </Link>
         </AnimateIn>
 
-        <div className="mt-[var(--space-10)] grid grid-cols-2 gap-[var(--space-3)] md:grid-cols-3 md:gap-[var(--space-4)]">
-          {photos.map((img) => (
+        <div
+          className={`mt-[var(--space-10)] grid ${
+            staggered
+              ? "grid-cols-1 gap-[var(--space-5)] pb-[var(--space-16)] sm:grid-cols-3"
+              : "grid-cols-2 gap-[var(--space-3)] md:grid-cols-3 md:gap-[var(--space-4)]"
+          }`}
+        >
+          {photos.map((img, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={img.id}
               src={img.imageUrl}
               alt={img.caption ?? ""}
               loading="lazy"
-              className="aspect-[4/5] w-full rounded-[var(--radius-md)] object-cover shadow-[var(--shadow-sm)]"
+              className={`w-full object-cover ${
+                staggered
+                  ? `aspect-[3/4] rounded-[var(--radius-2xl)] shadow-[var(--shadow-md)] ${i === 1 ? "sm:translate-y-[var(--space-16)]" : ""}`
+                  : "aspect-[4/5] rounded-[var(--radius-md)] shadow-[var(--shadow-sm)]"
+              }`}
             />
           ))}
         </div>
