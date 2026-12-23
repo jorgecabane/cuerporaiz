@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SECTION_KEYS, toFaqItems, type SiteSectionItem } from "./site-config";
+import { SECTION_KEYS, toFaqItems, parseSectionBackground, parseSectionLayout, type SiteSectionItem } from "./site-config";
 import type { SectionKey } from "./site-config";
 
 describe("SECTION_KEYS", () => {
@@ -58,5 +58,21 @@ describe("toFaqItems", () => {
     );
     expect(toFaqItems(faq, null)[0].answer).toBe("Sí, con una clase de prueba gratis.");
     expect(toFaqItems(faq)[0].answer).toBe("Sí, con una clase de prueba gratis.");
+  });
+});
+
+describe("parseSectionBackground / parseSectionLayout", () => {
+  it("accepts the known values", () => {
+    expect(parseSectionBackground("primary")).toBe("primary");
+    expect(parseSectionBackground("secondary")).toBe("secondary");
+    expect(parseSectionLayout("grid")).toBe("grid");
+    expect(parseSectionLayout("staggered")).toBe("staggered");
+  });
+
+  it("falls back to null (component default) for null or unknown values", () => {
+    expect(parseSectionBackground(null)).toBeNull();
+    expect(parseSectionBackground("tertiary")).toBeNull();
+    expect(parseSectionLayout(null)).toBeNull();
+    expect(parseSectionLayout("masonry")).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = "https://cuerporaiz.cl";
+const DEFAULT_SITE_URL = "http://localhost:3000";
 
 export function getSiteUrl(env: Record<string, string | undefined> = process.env as Record<string, string | undefined>): string {
   const raw = env.NEXT_PUBLIC_SITE_URL?.trim();

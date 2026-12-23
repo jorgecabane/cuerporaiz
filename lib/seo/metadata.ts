@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_NAME } from "@/lib/constants/copy";
 import { cache } from "react";
 import { centerRepository, siteConfigRepository } from "@/lib/adapters/db";
 import type { SiteConfig } from "@/lib/domain/site-config";
@@ -39,17 +40,18 @@ export interface BuildSiteMetadataOpts {
   noIndex?: boolean;
 }
 
-const DEFAULT_TAGLINE = "yoga con identidad para volver a tu cuerpo";
-const DEFAULT_DESCRIPTION =
-  "Yoga con identidad en Vitacura. Clases presenciales y online, membresía, retiros y biblioteca on demand — el camino de regreso a tu cuerpo.";
+/** Defaults neutros: cada centro define su título y descripción SEO en el panel (Marca → SEO). */
+const DEFAULT_TAGLINE = "yoga presencial y online";
+const defaultDescription = (siteName: string) =>
+  `${siteName}: clases de yoga presenciales y online, planes y reservas.`;
 
 export async function buildSiteMetadata(opts: BuildSiteMetadataOpts): Promise<Metadata> {
   const ctx = await getSiteContext();
-  const siteName = ctx?.center.name ?? "Cuerpo Raíz";
+  const siteName = ctx?.center.name ?? SITE_NAME;
   const defaultTitle = `${siteName} — ${DEFAULT_TAGLINE}`;
 
   const title = opts.title ?? ctx?.siteConfig?.seoTitle ?? defaultTitle;
-  const description = opts.description ?? ctx?.siteConfig?.seoDescription ?? DEFAULT_DESCRIPTION;
+  const description = opts.description ?? ctx?.siteConfig?.seoDescription ?? defaultDescription(siteName);
   const canonicalPath = opts.path.startsWith("/") ? opts.path : `/${opts.path}`;
   const urlAbsolute = absoluteUrl(canonicalPath);
 

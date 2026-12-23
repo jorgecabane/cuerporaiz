@@ -20,6 +20,21 @@ export const SECTION_KEYS = [
 
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
+/** Fondos de sección configurables (colores de marca del centro). */
+export const SECTION_BACKGROUNDS = ["primary", "secondary"] as const;
+export type SectionBackground = (typeof SECTION_BACKGROUNDS)[number];
+
+/** Variantes de diseño de sección (hoy solo la galería las usa). */
+export const SECTION_LAYOUTS = ["grid", "staggered"] as const;
+export type SectionLayout = (typeof SECTION_LAYOUTS)[number];
+
+/** Valida un valor guardado como texto; cualquier otro valor cae a null (default del componente). */
+function pickIn<T extends string>(values: readonly T[], v: string | null): T | null {
+  return values.includes(v as T) ? (v as T) : null;
+}
+export const parseSectionBackground = (v: string | null) => pickIn(SECTION_BACKGROUNDS, v);
+export const parseSectionLayout = (v: string | null) => pickIn(SECTION_LAYOUTS, v);
+
 export interface SiteConfig {
   id: string;
   centerId: string;
@@ -28,6 +43,11 @@ export interface SiteConfig {
   heroSubtitle: string | null;
   heroImageUrl: string | null;
   logoUrl: string | null;
+  logoIncludesName: boolean;
+  footerTagline: string | null;
+  logoLightUrl: string | null;
+  markUrl: string | null;
+  heroEmphasisColor: string | null;
   faviconUrl: string | null;
   colorPrimary: string | null;
   colorSecondary: string | null;
@@ -71,6 +91,8 @@ export interface SiteSection {
   subtitle: string | null;
   visible: boolean;
   sortOrder: number;
+  background: SectionBackground | null;
+  layout: SectionLayout | null;
 }
 
 export interface SiteSectionItem {

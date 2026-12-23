@@ -132,7 +132,7 @@ export default function AboutPageForm({ page }: Props) {
         </div>
         <div>
           <label htmlFor="about-name" className={labelCls}>
-            Nombre (ej: &ldquo;Trinidad&rdquo;)
+            Nombre (ej: &ldquo;Camila&rdquo;)
           </label>
           <input
             id="about-name"

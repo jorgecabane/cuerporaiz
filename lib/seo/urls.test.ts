@@ -14,8 +14,8 @@ describe("getSiteUrl", () => {
     expect(getSiteUrl({ VERCEL_URL: "preview-abc.vercel.app" })).toBe("https://preview-abc.vercel.app");
   });
 
-  it("defaults to cuerporaiz.cl", () => {
-    expect(getSiteUrl({})).toBe("https://cuerporaiz.cl");
+  it("defaults to localhost when no site URL is configured", () => {
+    expect(getSiteUrl({})).toBe("http://localhost:3000");
   });
 
   it("prefers NEXT_PUBLIC_SITE_URL over VERCEL_URL", () => {

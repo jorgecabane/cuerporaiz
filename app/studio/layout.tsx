@@ -4,7 +4,7 @@ import { isAdminRole } from "@/lib/domain/role";
 import { isSanityConfigured } from "@/sanity/env";
 
 export const metadata = {
-  title: "Studio — Cuerpo Raíz",
+  title: "Studio",
   robots: { index: false, follow: false },
 };
 

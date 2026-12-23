@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { NAV_GROUP_LABELS } from "../lib/domain/public-nav";
+import { aboutGroupLabel } from "../lib/domain/public-nav";
 
 /** Página "Conóceme": se activa desde /panel/sitio, aparece en el submenú "about" y se oculta (404). */
 test.describe("Conóceme", () => {
@@ -22,7 +22,7 @@ test.describe("Conóceme", () => {
 
     // Con 2+ links el grupo "about" es submenú; con uno solo, link directo.
     const nav = page.getByRole("navigation", { name: "Principal" });
-    const group = nav.getByRole("button", { name: NAV_GROUP_LABELS.about });
+    const group = nav.getByRole("button", { name: aboutGroupLabel("Centro E2E") });
     if (await group.count()) await group.click();
     await expect(nav.getByRole("link", { name: /Conóceme/ })).toBeVisible();
 

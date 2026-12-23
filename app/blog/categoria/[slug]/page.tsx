@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 import { notFound } from "next/navigation";
 
 import { isSanityConfigured, sanityFetch } from "@/lib/sanity/client";
@@ -33,7 +34,7 @@ export async function generateMetadata(
   if (!category) return {};
 
   return {
-    title: `${category.name} — Blog Cuerpo Raíz`,
+    title: `${category.name} — Blog ${(await getPublicSiteBranding()).centerName}`,
     description: category.description ?? `Artículos sobre ${category.name.toLowerCase()}.`,
     alternates: { canonical: `/blog/categoria/${slug}` },
   };
