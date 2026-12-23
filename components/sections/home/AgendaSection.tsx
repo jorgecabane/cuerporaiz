@@ -6,6 +6,8 @@ import { CTAS } from "@/lib/constants/copy";
 import { formatSpotsAvailable, spotsFillRatio } from "@/lib/domain/spots";
 import { formatMoney } from "@/lib/domain/money";
 import { defaultDayIndex } from "@/lib/domain/week-calendar";
+import { useTimezone } from "@/components/providers/TimezoneProvider";
+import { civilTodayAsLocalDate } from "@/lib/datetime/civil-day";
 
 /* ─── Tipos ──────────────────────────────────────────────────────────────── */
 type ClassItem = {
@@ -121,8 +123,10 @@ function ymd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function getUpcomingDays(count = 7): Date[] {
-  const today = new Date();
+// ponytail: la home tiene ISR (revalidate 600), así que cerca de medianoche el HTML
+// cacheado puede quedar hasta 10 min en "ayer"; mover el cálculo al cliente si importa.
+function getUpcomingDays(tz: string, count = 7): Date[] {
+  const today = civilTodayAsLocalDate(tz);
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
@@ -164,7 +168,8 @@ export function AgendaSection({
   trialCta,
 }: AgendaSectionProps) {
   const Heading = headingLevel;
-  const days = useMemo(() => (weekStart ? weekDays(weekStart) : getUpcomingDays(7)), [weekStart]);
+  const tz = useTimezone();
+  const days = useMemo(() => (weekStart ? weekDays(weekStart) : getUpcomingDays(tz, 7)), [weekStart, tz]);
   const isOnDay = (c: ScheduleClass, day: Date) =>
     weekStart ? c.date === ymd(day) : c.dayOfWeek === day.getDay();
   const isPast = (day: Date) => Boolean(weekStart && today && ymd(day) < today);
