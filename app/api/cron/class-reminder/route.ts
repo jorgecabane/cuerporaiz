@@ -6,6 +6,7 @@ import { shouldSendEmail } from "@/lib/application/check-email-preference";
 import { getEmailBranding } from "@/lib/email/branding";
 import { sendEventOnlineReminders } from "@/lib/application/send-event-online-reminders";
 import { isCronAuthorized } from "@/lib/utils/cron-auth";
+import { getCronCenterId } from "@/lib/server/cron-center";
 
 const REMINDER_HOURS_BEFORE = 2;
 
@@ -35,6 +36,8 @@ export async function GET(request: Request) {
   if (!isCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const centerId = await getCronCenterId("class-reminder");
+  if (!centerId) return NextResponse.json({ error: "no-center" }, { status: 500 });
 
   const now = new Date();
   const from = new Date(now.getTime() + 60 * 60 * 1000); // +1h
@@ -44,7 +47,7 @@ export async function GET(request: Request) {
     where: {
       status: "CONFIRMED",
       reminderSentAt: null,
-      liveClass: { startsAt: { gte: from, lte: to }, status: "ACTIVE" },
+      liveClass: { centerId, startsAt: { gte: from, lte: to }, status: "ACTIVE" },
     },
     include: {
       user: { select: { id: true, email: true, name: true } },
@@ -56,16 +59,15 @@ export async function GET(request: Request) {
           durationMinutes: true,
           isOnline: true,
           meetingUrl: true,
-          centerId: true,
         },
       },
     },
   });
 
+  const branding = await getEmailBranding(centerId);
   let sent = 0;
   let skippedByPref = 0;
   let raceLost = 0;
-  const brandingCache = new Map<string, Awaited<ReturnType<typeof getEmailBranding>>>();
 
   for (const r of reservations) {
     // Claim atómico: marca reminderSentAt solo si sigue null. Si otro cron
@@ -79,16 +81,10 @@ export async function GET(request: Request) {
       continue;
     }
 
-    const canSend = await shouldSendEmail(r.userId, r.liveClass.centerId, "classReminder");
+    const canSend = await shouldSendEmail(r.userId, centerId, "classReminder");
     if (!canSend) {
       skippedByPref++;
       continue;
-    }
-
-    let branding = brandingCache.get(r.liveClass.centerId);
-    if (!branding) {
-      branding = await getEmailBranding(r.liveClass.centerId);
-      brandingCache.set(r.liveClass.centerId, branding);
     }
 
     const endAt = new Date(r.liveClass.startsAt.getTime() + r.liveClass.durationMinutes * 60000);
@@ -109,7 +105,7 @@ export async function GET(request: Request) {
     sent++;
   }
 
-  const eventReminders = await sendEventOnlineReminders(now).catch((err) => {
+  const eventReminders = await sendEventOnlineReminders(now, centerId).catch((err) => {
     console.error("[class-reminder] event reminders", err instanceof Error ? err.message : err);
     return { sent: 0 };
   });
