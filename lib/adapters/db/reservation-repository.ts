@@ -140,22 +140,24 @@ export const reservationRepository: IReservationRepository = {
     return toDomainReservation(r);
   },
 
-  async findActiveByLiveClassIds(liveClassIds: string[]) {
+  async findActiveByLiveClassIds(liveClassIds: string[], centerId: string) {
     if (liveClassIds.length === 0) return [];
     const list = await prisma.reservation.findMany({
       where: {
         liveClassId: { in: liveClassIds },
+        liveClass: { centerId },
         status: "CONFIRMED",
       },
     });
     return list.map(toDomainReservation);
   },
 
-  async cancelActiveByLiveClassIds(liveClassIds: string[]) {
+  async cancelActiveByLiveClassIds(liveClassIds: string[], centerId: string) {
     if (liveClassIds.length === 0) return 0;
     const result = await prisma.reservation.updateMany({
       where: {
         liveClassId: { in: liveClassIds },
+        liveClass: { centerId },
         status: "CONFIRMED",
       },
       data: { status: "CANCELLED" },

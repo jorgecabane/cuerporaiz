@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { emailBaseLayout, emailCtaStyle, EMAIL_CTA_STYLE } from "./base-layout";
 import { defaultBranding } from "./branding";
+import { SITE_NAME } from "@/lib/constants/copy";
 
 describe("emailBaseLayout", () => {
   const branding = defaultBranding("Cuerpo Raíz");
@@ -111,6 +112,6 @@ describe("emailBaseLayout", () => {
       body: "<p>x</p>",
       branding: null as unknown as ReturnType<typeof defaultBranding>,
     });
-    expect(html).toContain("Cuerpo Raíz");
+    expect(html).toContain(SITE_NAME);
   });
 });

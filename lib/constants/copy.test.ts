@@ -6,8 +6,8 @@ import {
 } from "@/lib/constants/copy";
 
 describe("copy", () => {
-  it("expone SITE_NAME", () => {
-    expect(SITE_NAME).toBe("Cuerpo Raíz");
+  it("expone SITE_NAME neutro si no hay NEXT_PUBLIC_SITE_NAME", () => {
+    expect(SITE_NAME).toBe(process.env.NEXT_PUBLIC_SITE_NAME ?? "Centro");
   });
 
   it("DEFAULT_NAV agrupa Practica y termina en Contacto", () => {

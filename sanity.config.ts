@@ -8,7 +8,7 @@ import { structure } from "./sanity/structure";
 
 export default defineConfig({
   name: "cuerporaiz",
-  title: "Cuerpo Raíz — Contenido",
+  title: `${process.env.NEXT_PUBLIC_SITE_NAME ?? "Centro"} — Contenido`,
   basePath: studioUrl,
   projectId: projectId ?? "",
   dataset,

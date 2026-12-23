@@ -21,7 +21,7 @@ export interface IEventTicketRepository {
     quantity?: number;
     claimToken?: string;
   }): Promise<EventTicket>;
-  /** Setea el `claimToken` de acceso público (compras guest). */
+  /** Setea (o rota) el `claimToken` de acceso público y su fecha de emisión. */
   setClaimToken(id: string, token: string): Promise<EventTicket | null>;
   /** Busca un ticket por su `claimToken` (acceso público guest). */
   findByClaimToken(token: string): Promise<EventTicket | null>;

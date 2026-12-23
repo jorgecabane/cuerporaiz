@@ -15,8 +15,8 @@ export interface IReservationRepository {
   findById(id: string): Promise<Reservation | null>;
   findByUserAndLiveClass(userId: string, liveClassId: string): Promise<Reservation | null>;
   findByUserIdAndCenterPaginated(userId: string, options: FindByUserIdAndCenterPaginatedOptions): Promise<{ items: Reservation[]; total: number }>;
-  /** Reservas activas (CONFIRMED) en un conjunto de clases — usado para notificar cancelación batch. */
-  findActiveByLiveClassIds(liveClassIds: string[]): Promise<Reservation[]>;
+  /** Reservas activas (CONFIRMED) en clases del centro — usado para notificar cancelación batch. Ignora clases de otros centros. */
+  findActiveByLiveClassIds(liveClassIds: string[], centerId: string): Promise<Reservation[]>;
   countByUserAndStatus(userId: string, centerId: string, status: ReservationStatus, since: Date): Promise<number>;
   hasTrialReservation(userId: string, centerId: string): Promise<boolean>;
   /** Tiene alguna reserva en el centro, en cualquier estado (elegibilidad de la clase de prueba). */
@@ -30,6 +30,6 @@ export interface IReservationRepository {
    */
   reactivate(id: string, data: { userPlanId?: string | null; isTrial?: boolean }): Promise<Reservation>;
   updateStatus(id: string, status: ReservationStatus): Promise<Reservation>;
-  /** Marca todas las reservas CONFIRMED de estas clases como CANCELLED. Retorna cantidad actualizada. */
-  cancelActiveByLiveClassIds(liveClassIds: string[]): Promise<number>;
+  /** Marca las reservas CONFIRMED de estas clases del centro como CANCELLED. Retorna cantidad actualizada. */
+  cancelActiveByLiveClassIds(liveClassIds: string[], centerId: string): Promise<number>;
 }

@@ -38,6 +38,8 @@ export interface EventTicketConfirmationEmailData {
   preferencesUrl?: string;
   /** Evento online: links personales de cada cupo. */
   entryLinks?: EntryLink[];
+  /** Compra guest sin reclamar: link para crear la contraseña (vence a las 72 h). */
+  claimUrl?: string;
   branding: EmailBranding;
 }
 
@@ -86,6 +88,11 @@ export function buildEventTicketConfirmationEmail(
     ? `<p style="text-align:center;margin:24px 0;"><a href="${data.eventUrl}" style="${cta}">Ver detalles del evento</a></p>`
     : "";
 
+  const claimLine = data.claimUrl
+    ? `<p style="margin:16px 0 0;">Activa tu cuenta para ver tus entradas cuando quieras (el enlace vence en 72 horas):</p>
+    <p style="text-align:center;margin:12px 0;"><a href="${data.claimUrl}" style="${cta}">Activar mi cuenta</a></p>`
+    : "";
+
   const body = `
     <p>${greeting},</p>
     ${intro}
@@ -99,7 +106,8 @@ export function buildEventTicketConfirmationEmail(
       </td></tr>
     </table>
     ${data.entryLinks?.length ? entryLinksHtml(data.entryLinks, branding.colorPrimary) : ""}
-    ${ctaLine}`;
+    ${ctaLine}
+    ${claimLine}`;
 
   const html = emailBaseLayout({ body, branding, preferencesUrl: data.preferencesUrl });
 
@@ -111,6 +119,7 @@ export function buildEventTicketConfirmationEmail(
     `Valor pagado: ${formatPriceOrFree(data.amountCents, data.currency)}`,
     data.entryLinks?.length ? `Tus entradas:\n${entryLinksText(data.entryLinks)}` : "",
     data.eventUrl ? `Ver detalles: ${data.eventUrl}` : "",
+    data.claimUrl ? `Activa tu cuenta (vence en 72 horas): ${data.claimUrl}` : "",
     `— ${branding.centerName}`,
   ].filter(Boolean).join("\n");
 

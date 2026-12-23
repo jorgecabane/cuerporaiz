@@ -159,6 +159,7 @@ async function handleGuest(request: Request, id: string) {
       quantity,
       mode: "purchase",
       isGuest: true,
+      guestIsNew: guest.isNew,
       payerEmail: email,
       payerFirstName,
       payerLastName,
@@ -180,13 +181,15 @@ function respond(result: Awaited<ReturnType<typeof createEventCheckout>>) {
     const status = statusByCode[result.code] ?? 500;
     return NextResponse.json({ code: result.code, message: result.message }, { status });
   }
+  // El claimToken nunca sale en el JSON: sólo vía redirectTo, y sólo si corresponde.
+  const ticket = { ...result.ticket, claimToken: undefined };
   if (result.redirectTo) {
-    return NextResponse.json({ ticket: result.ticket, redirectTo: result.redirectTo });
+    return NextResponse.json({ ticket, redirectTo: result.redirectTo });
   }
   if (result.checkoutUrl) {
     return NextResponse.json({ checkoutUrl: result.checkoutUrl });
   }
-  return NextResponse.json({ ticket: result.ticket });
+  return NextResponse.json({ ticket });
 }
 
 function serverError(err: unknown, context: Record<string, unknown>) {

@@ -10,10 +10,28 @@ type Props = {
   email: string;
 };
 
+/** El enlace de reclamo venció (72 h): la cuenta se recupera con "¿Olvidaste tu contraseña?". */
+export function ClaimExpiredNotice() {
+  return (
+    <div className="rounded-[var(--radius-2xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-6)] text-center">
+      <p className="font-display text-lg font-semibold text-[var(--color-primary)]">
+        Este enlace para crear tu cuenta expiró
+      </p>
+      <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        Igual puedes crear tu contraseña desde «¿Olvidaste tu contraseña?» con el mismo correo.
+      </p>
+      <Button href="/auth/forgot-password" variant="ghost" className="mt-[var(--space-4)]">
+        ¿Olvidaste tu contraseña?
+      </Button>
+    </div>
+  );
+}
+
 export function ClaimAccountForm({ ticketId, token, email }: Props) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [expired, setExpired] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,6 +43,10 @@ export function ClaimAccountForm({ ticketId, token, email }: Props) {
         body: JSON.stringify({ ticketId, token, password }),
       });
       const data = await res.json();
+      if (data.code === "TOKEN_EXPIRED") {
+        setExpired(true);
+        return;
+      }
       if (!res.ok) {
         toast.error(data.message ?? "No pudimos crear tu cuenta.");
         return;
@@ -37,6 +59,8 @@ export function ClaimAccountForm({ ticketId, token, email }: Props) {
       setLoading(false);
     }
   }
+
+  if (expired) return <ClaimExpiredNotice />;
 
   if (done) {
     return (

@@ -54,10 +54,18 @@ describe("sendEventOnlineReminders", () => {
   it("antes de buscar destinatarios, crea cupos de compras previas a pasar a online", async () => {
     mocks.eventFindMany.mockResolvedValue([{ id: "e1" }, { id: "e2" }]);
     mocks.attendeeFindMany.mockResolvedValue([]);
-    expect(await sendEventOnlineReminders(new Date("2026-11-01T20:00:00Z"))).toEqual({ sent: 0 });
+    expect(await sendEventOnlineReminders(new Date("2026-11-01T20:00:00Z"), "c1")).toEqual({ sent: 0 });
     expect(mocks.ensureSeatsForEvent.mock.calls).toEqual([["e1"], ["e2"]]);
     expect(mocks.ensureSeatsForEvent.mock.invocationCallOrder[1]).toBeLessThan(
       mocks.attendeeFindMany.mock.invocationCallOrder[0]
     );
+  });
+
+  it("solo busca eventos y asistentes del centro del deployment", async () => {
+    mocks.eventFindMany.mockResolvedValue([]);
+    mocks.attendeeFindMany.mockResolvedValue([]);
+    await sendEventOnlineReminders(new Date("2026-11-01T20:00:00Z"), "c1");
+    expect(mocks.eventFindMany.mock.calls[0][0].where).toMatchObject({ centerId: "c1" });
+    expect(mocks.attendeeFindMany.mock.calls[0][0].where.ticket.event).toMatchObject({ centerId: "c1" });
   });
 });

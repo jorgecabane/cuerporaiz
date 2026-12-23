@@ -1,5 +1,6 @@
 import type { IOnDemandLessonRepository } from "@/lib/ports/on-demand-lesson-repository";
 import type { IOnDemandPracticeRepository } from "@/lib/ports/on-demand-practice-repository";
+import type { IOnDemandCategoryRepository } from "@/lib/ports/on-demand-category-repository";
 import type { ILessonUnlockRepository } from "@/lib/ports/lesson-unlock-repository";
 import type { IUserPlanRepository } from "@/lib/ports/user-plan-repository";
 import type { IPlanRepository } from "@/lib/ports/plan-repository";
@@ -28,6 +29,7 @@ export interface UnlockLessonResult {
 interface UnlockLessonDeps {
   lessonRepo: IOnDemandLessonRepository;
   practiceRepo: IOnDemandPracticeRepository;
+  categoryRepo: Pick<IOnDemandCategoryRepository, "findById">;
   unlockRepo: ILessonUnlockRepository;
   userPlanRepo: IUserPlanRepository;
   planRepo: IPlanRepository;
@@ -40,7 +42,7 @@ export async function unlockLessonUseCase(
   lessonId: string,
   deps: UnlockLessonDeps
 ): Promise<UnlockLessonResult> {
-  const { lessonRepo, practiceRepo, unlockRepo, userPlanRepo, planRepo, quotaRepo } = deps;
+  const { lessonRepo, practiceRepo, categoryRepo, unlockRepo, userPlanRepo, planRepo, quotaRepo } = deps;
 
   // 1. Validate lesson exists
   const lesson = await lessonRepo.findById(lessonId);
@@ -52,6 +54,12 @@ export async function unlockLessonUseCase(
   const practice = await practiceRepo.findById(lesson.practiceId);
   if (!practice) {
     return { success: false, code: "PRACTICE_NOT_FOUND" };
+  }
+
+  // La lección debe ser del centro del usuario (lesson → practice → category.centerId).
+  const category = await categoryRepo.findById(practice.categoryId);
+  if (category?.centerId !== centerId) {
+    return { success: false, code: "LESSON_NOT_FOUND" };
   }
 
   // 3. Find usable on-demand plans

@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
     updateManyBySeriesId: vi.fn(async () => 0),
     deleteBySeriesIdFromDate: vi.fn(async () => 0),
     delete: vi.fn(async () => true),
+    updateManyByIds: vi.fn(async () => 0),
   },
   liveClassSeriesRepository: {
     findById: vi.fn(),
@@ -37,7 +38,10 @@ const mocks = vi.hoisted(() => ({
   centerRepository: {
     findById: vi.fn(async () => ({ timezone: "America/Santiago" })),
   },
-  reservationRepository: {},
+  reservationRepository: {
+    findActiveByLiveClassIds: vi.fn(async () => []),
+    cancelActiveByLiveClassIds: vi.fn(async () => 0),
+  },
   userRepository: {},
   createZoomMeeting: vi.fn(async () => ({ joinUrl: "https://zoom.us/j/new", externalId: "new-id" })),
   createGoogleMeetMeeting: vi.fn(async () => ({ joinUrl: "https://meet.google.com/new", externalId: "new-id" })),
@@ -49,6 +53,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 vi.mock("@/lib/adapters/db", () => ({
   liveClassRepository: mocks.liveClassRepository,
   liveClassSeriesRepository: mocks.liveClassSeriesRepository,
@@ -77,6 +82,7 @@ import {
   updateLiveClass,
   updateSeriesClasses,
   deleteLiveClass,
+  batchCancelLiveClasses,
   type CreateClassFormData,
   type UpdateClassFormData,
   type EditSeriesFormData,
@@ -524,5 +530,20 @@ describe("deleteLiveClass", () => {
     expect(mocks.deleteGoogleMeetMeeting).not.toHaveBeenCalled();
     expect(mocks.liveClassRepository.delete).not.toHaveBeenCalled();
     expect(mocks.redirect).toHaveBeenCalledWith("/panel/horarios");
+  });
+});
+
+describe("batchCancelLiveClasses", () => {
+  it("sólo toca clases y reservas del centro del admin (ids de otro centro se ignoran)", async () => {
+    await batchCancelLiveClasses(["c1", "clase-de-otro-centro"]);
+    expect(mocks.liveClassRepository.updateManyByIds).toHaveBeenCalledWith(
+      ["c1", "clase-de-otro-centro"],
+      "center-1",
+      { status: "CANCELLED" },
+    );
+    expect(mocks.reservationRepository.findActiveByLiveClassIds).toHaveBeenCalledWith(
+      ["c1", "clase-de-otro-centro"],
+      "center-1",
+    );
   });
 });

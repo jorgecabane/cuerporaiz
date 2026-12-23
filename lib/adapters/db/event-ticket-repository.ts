@@ -16,6 +16,7 @@ function toDomain(r: {
   pendingAdditionQuantity: number;
   pendingAdditionExternalReference: string | null;
   claimToken: string | null;
+  claimTokenIssuedAt: Date | null;
   orderId: string | null;
   paidAt: Date | null;
   createdAt: Date;
@@ -33,6 +34,7 @@ function toDomain(r: {
     pendingAdditionQuantity: r.pendingAdditionQuantity,
     pendingAdditionExternalReference: r.pendingAdditionExternalReference,
     claimToken: r.claimToken,
+    claimTokenIssuedAt: r.claimTokenIssuedAt,
     orderId: r.orderId,
     paidAt: r.paidAt,
     createdAt: r.createdAt,
@@ -106,6 +108,7 @@ export const eventTicketRepository: IEventTicketRepository = {
         currency: data.currency,
         quantity: data.quantity ?? 1,
         claimToken: data.claimToken ?? null,
+        claimTokenIssuedAt: data.claimToken ? new Date() : null,
       },
     });
     return toDomain(r);
@@ -116,7 +119,7 @@ export const eventTicketRepository: IEventTicketRepository = {
     if (!existing) return null;
     const r = await prisma.eventTicket.update({
       where: { id },
-      data: { claimToken: token },
+      data: { claimToken: token, claimTokenIssuedAt: new Date() },
     });
     return toDomain(r);
   },

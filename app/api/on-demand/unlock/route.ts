@@ -36,6 +36,7 @@ export async function POST(request: Request) {
     const result = await unlockLessonUseCase(userId, centerId, parsed.data.lessonId, {
       lessonRepo: onDemandLessonRepository,
       practiceRepo: onDemandPracticeRepository,
+      categoryRepo: onDemandCategoryRepository,
       unlockRepo: lessonUnlockRepository,
       userPlanRepo: userPlanRepository,
       planRepo: planRepository,
