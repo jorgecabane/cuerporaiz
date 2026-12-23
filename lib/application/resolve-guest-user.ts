@@ -18,7 +18,8 @@ import type { Role } from "@/lib/domain/role";
 const GUEST_ROLE: Role = "STUDENT";
 
 export type ResolveGuestUserResult =
-  | { ok: true; userId: string }
+  /** `isNew`: el usuario lo creó esta compra. Si ya existía, el token de reclamo sólo va por correo. */
+  | { ok: true; userId: string; isNew: boolean }
   | { ok: false; code: "NEEDS_LOGIN"; message: string };
 
 export interface ResolveGuestUserInput {
@@ -51,7 +52,7 @@ export async function resolveGuestUser(
       phone: existing.phone ? undefined : phone,
     });
     await ensureMembership(existing.id, input.centerId);
-    return { ok: true, userId: existing.id };
+    return { ok: true, userId: existing.id, isNew: false };
   }
 
   const user = await userRepository.create({
@@ -61,7 +62,7 @@ export async function resolveGuestUser(
     phone,
   });
   await userRepository.addRole(user.id, input.centerId, GUEST_ROLE);
-  return { ok: true, userId: user.id };
+  return { ok: true, userId: user.id, isNew: true };
 }
 
 async function ensureMembership(userId: string, centerId: string): Promise<void> {

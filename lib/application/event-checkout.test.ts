@@ -175,18 +175,49 @@ describe("createEventCheckout", () => {
     );
   });
 
-  it("guest: el claimToken viaja sólo en la back_url de éxito", async () => {
+  it("guest nuevo: el claimToken viaja sólo en la back_url de éxito", async () => {
     mocks.eventTicketRepository.create.mockImplementation((data) =>
       Promise.resolve(makeTicket({ claimToken: data.claimToken ?? null }))
     );
-    await createEventCheckout({ ...BASE_INPUT, isGuest: true });
+    await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: true });
 
     const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
     const token = mocks.eventTicketRepository.create.mock.calls[0][0].claimToken;
     expect(token).toEqual(expect.any(String));
-    expect(new URL(backUrls.success).searchParams.get("token")).toBe(token);
+    const success = new URL(backUrls.success).searchParams;
+    expect(success.get("token")).toBe(token);
+    expect(success.get("guest")).toBe("1");
     expect(backUrls.failure).not.toContain("token=");
     expect(backUrls.pending).not.toContain("token=");
+  });
+
+  it("guest con email que ya tenía usuario: el ticket guarda token pero la back_url no", async () => {
+    mocks.eventTicketRepository.create.mockImplementation((data) =>
+      Promise.resolve(makeTicket({ claimToken: data.claimToken ?? null }))
+    );
+    await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: false });
+
+    expect(mocks.eventTicketRepository.create.mock.calls[0][0].claimToken).toEqual(expect.any(String));
+    const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
+    const success = new URL(backUrls.success).searchParams;
+    expect(success.get("token")).toBeNull();
+    expect(success.get("guest")).toBe("1");
+  });
+
+  it("gratis guest nuevo → redirectTo con token; guest existente → sin token", async () => {
+    mocks.eventRepository.findById.mockResolvedValue(makeEvent({ amountCents: 0 }));
+    mocks.eventTicketRepository.create.mockImplementation((data) =>
+      Promise.resolve(makeTicket({ amountCents: 0, claimToken: data.claimToken ?? null }))
+    );
+    mocks.eventTicketRepository.updateStatus.mockImplementation((id) =>
+      Promise.resolve(makeTicket({ id, amountCents: 0, status: "PAID", claimToken: "tok-1" }))
+    );
+
+    const fresh = await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: true });
+    expect(fresh.success && fresh.redirectTo).toBe("/eventos/confirmacion/ticket-1?token=tok-1");
+
+    const existing = await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: false });
+    expect(existing.success && existing.redirectTo).toBe("/eventos/confirmacion/ticket-1");
   });
 
   it("autenticado: la back_url no lleva token", async () => {

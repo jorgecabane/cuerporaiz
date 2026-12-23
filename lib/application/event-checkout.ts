@@ -56,6 +56,12 @@ export interface CreateEventCheckoutInput {
    * públicas en vez del panel.
    */
   isGuest?: boolean;
+  /**
+   * Guest creado por esta misma compra. Sólo entonces el `claimToken` llega al
+   * navegador; si el email ya tenía usuario, el comprador no probó que el
+   * correo sea suyo y el token va sólo por correo.
+   */
+  guestIsNew?: boolean;
   /** Evento online: datos opcionales de los cupos 2…N (el cupo 1 es el comprador). */
   attendees?: EventAttendeeInput[];
 }
@@ -70,6 +76,11 @@ async function saveCheckoutAttendees(
   if (!event.isOnline) return;
   const seats = [{ name: null, email: null }, ...extra.slice(0, quantity - 1)];
   await eventAttendeeRepository.replaceForTicket(ticketId, seats);
+}
+
+/** El token sólo puede ir al navegador si el guest lo creó esta compra. */
+function browserClaimToken(input: CreateEventCheckoutInput, ticket: EventTicket): string | null {
+  return input.isGuest && input.guestIsNew ? ticket.claimToken : null;
 }
 
 /** Token aleatorio opaco para acceso público a un ticket guest. */
@@ -118,13 +129,26 @@ async function upsertTicket(input: {
 }
 
 /**
- * `claimToken` (sólo compras guest) viaja en la back_url de éxito: así sólo
- * el navegador del comprador llega a la confirmación con el token. Nunca se
- * resuelve desde la DB por ticketId (el ticketId no es secreto).
+ * Compra guest: la back_url de éxito lleva `guest=1` y, sólo si el guest es
+ * nuevo, el `claimToken` (así sólo el navegador del comprador lo recibe).
+ * Nunca se resuelve desde la DB por ticketId (el ticketId no es secreto).
  */
-function buildBackUrls(base: string, centerId: string, ticketId: string, claimToken?: string | null) {
+/** Confirmación pública guest: con token sólo si el navegador puede recibirlo. */
+function guestConfirmationPath(ticketId: string, claimToken: string | null): string {
+  const path = `/eventos/confirmacion/${ticketId}`;
+  return claimToken ? `${path}?token=${encodeURIComponent(claimToken)}` : path;
+}
+
+function buildBackUrls(
+  base: string,
+  centerId: string,
+  ticketId: string,
+  guest?: { claimToken: string | null }
+) {
   const safe = base.replace(/\/$/, "");
-  const tokenParam = claimToken ? `&token=${encodeURIComponent(claimToken)}` : "";
+  const tokenParam = guest
+    ? `&guest=1${guest.claimToken ? `&token=${encodeURIComponent(guest.claimToken)}` : ""}`
+    : "";
   return {
     success: `${safe}/api/events/checkout/success?centerId=${centerId}&ticketId=${ticketId}${tokenParam}`,
     failure: `${safe}/api/events/checkout/failure?centerId=${centerId}&ticketId=${ticketId}`,
@@ -217,11 +241,11 @@ export async function createEventCheckout(
       quantity,
       kind: "purchase",
     }).catch((err) => console.error("[event-checkout] confirm email", err));
-    if (input.isGuest && ticket.claimToken) {
+    if (input.isGuest) {
       return {
         success: true,
         ticket,
-        redirectTo: `/eventos/confirmacion/${ticket.id}?token=${ticket.claimToken}`,
+        redirectTo: guestConfirmationPath(ticket.id, browserClaimToken(input, ticket)),
       };
     }
     return { success: true, ticket };
@@ -282,7 +306,12 @@ export async function createEventCheckout(
     quantity,
     unitPrice: event.amountCents,
     externalReference: externalRef,
-    backUrls: buildBackUrls(base, input.centerId, ticket.id, input.isGuest ? ticket.claimToken : null),
+    backUrls: buildBackUrls(
+      base,
+      input.centerId,
+      ticket.id,
+      input.isGuest ? { claimToken: browserClaimToken(input, ticket) } : undefined
+    ),
     notificationUrl: `${base}/api/webhooks/mercadopago`,
     autoReturn,
     payerEmail: input.payerEmail,

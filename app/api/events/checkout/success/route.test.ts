@@ -23,6 +23,10 @@ describe("GET /api/events/checkout/success", () => {
     expect(await target("ticketId=t1&token=abc")).toBe("/eventos/confirmacion/t1?token=abc");
   });
 
+  it("guest sin token (email ya tenía usuario) → confirmación sin token", async () => {
+    expect(await target("ticketId=t1&guest=1")).toBe("/eventos/confirmacion/t1");
+  });
+
   it("sólo ticketId (sin token) → nunca expone la confirmación por token", async () => {
     const url = await target("ticketId=t1&payment_id=9");
     expect(url).toMatch(/^\/checkout-evento\/gracias\?/);

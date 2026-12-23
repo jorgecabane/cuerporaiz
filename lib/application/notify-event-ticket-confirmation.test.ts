@@ -10,8 +10,8 @@ const mocks = vi.hoisted(() => ({
   after: vi.fn(),
   send: vi.fn(async (dto: { subject: string; to: string[] }) => ({ success: true, id: dto.subject })),
   eventRepository: { findById: vi.fn() },
-  eventTicketRepository: { countPaidByEventId: vi.fn(async () => 9) },
-  userRepository: { findById: vi.fn() },
+  eventTicketRepository: { countPaidByEventId: vi.fn(async () => 9), findByEventAndUser: vi.fn() },
+  userRepository: { findById: vi.fn(), findAuthSummaryById: vi.fn() },
   contactEmail: "admin@centro.cl" as string | null,
 }));
 vi.mock("next/server", () => ({ after: mocks.after }));
@@ -40,6 +40,8 @@ describe("notifyEventTicketConfirmation", () => {
     });
     mocks.userRepository.findById.mockResolvedValue({ id: "u1", email: "ana@correo.cl", name: "Ana", phone: null });
     mocks.contactEmail = "admin@centro.cl";
+    mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue(null);
+    mocks.userRepository.findAuthSummaryById.mockResolvedValue({ hasPassword: false, emailVerified: false });
   });
 
   it("registra after() en el mismo tick (antes de cargar datos) y el envío queda dentro", async () => {
@@ -76,5 +78,34 @@ describe("notifyEventTicketConfirmation", () => {
     mocks.contactEmail = null;
     await notifyEventTicketConfirmation({ eventId: "e1", userId: "u1", centerId: "c1", amountCents: 0, currency: "CLP" });
     expect(mocks.send).toHaveBeenCalledTimes(1);
+  });
+
+  describe("link de reclamo (compra guest)", () => {
+    const send = () => notifyEventTicketConfirmation({ eventId: "e1", userId: "u1", centerId: "c1", amountCents: 0, currency: "CLP", notifyAdmin: false });
+    const buyerEmail = () => mocks.send.mock.calls[0][0] as unknown as { html: string; text: string };
+
+    it("guest sin reclamar: el correo trae el link a la confirmación con token", async () => {
+      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", createdAt: new Date() });
+      await send();
+      expect(buyerEmail().html).toContain("/eventos/confirmacion/t1?token=tok-abc");
+      expect(buyerEmail().text).toContain("/eventos/confirmacion/t1?token=tok-abc");
+    });
+
+    it("sin claimToken, cuenta ya reclamada o token vencido: sin link", async () => {
+      await send();
+      expect(buyerEmail().html).not.toContain("Activar mi cuenta");
+
+      mocks.send.mockClear();
+      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", createdAt: new Date() });
+      mocks.userRepository.findAuthSummaryById.mockResolvedValue({ hasPassword: true, emailVerified: true });
+      await send();
+      expect(buyerEmail().html).not.toContain("token=");
+
+      mocks.send.mockClear();
+      mocks.userRepository.findAuthSummaryById.mockResolvedValue({ hasPassword: false, emailVerified: false });
+      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", createdAt: new Date(Date.now() - 73 * 3600 * 1000) });
+      await send();
+      expect(buyerEmail().html).not.toContain("token=");
+    });
   });
 });

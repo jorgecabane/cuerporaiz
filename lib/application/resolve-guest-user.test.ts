@@ -33,7 +33,7 @@ describe("resolveGuestUser", () => {
 
     const result = await resolveGuestUser(INPUT);
 
-    expect(result).toEqual({ ok: true, userId: "user-new" });
+    expect(result).toEqual({ ok: true, userId: "user-new", isNew: true });
     expect(mocks.userRepository.create).toHaveBeenCalledWith({
       email: "camila@correo.cl",
       passwordHash: "",
@@ -55,7 +55,7 @@ describe("resolveGuestUser", () => {
 
     const result = await resolveGuestUser(INPUT);
 
-    expect(result).toEqual({ ok: true, userId: "user-guest" });
+    expect(result).toEqual({ ok: true, userId: "user-guest", isNew: false });
     expect(mocks.userRepository.updateGuestProfile).toHaveBeenCalledWith("user-guest", {
       name: "Camila Rojas",
       phone: "+56 9 1234 5678",

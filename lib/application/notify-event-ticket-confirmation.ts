@@ -24,6 +24,7 @@ import type { Event, EventAttendee, EventTicket } from "@/lib/domain/event";
 import { ensureEventAttendees } from "./ensure-event-attendees";
 import { buildEventAttendeeLinkEmail, entryLinksFor } from "@/lib/email/event-online";
 import { eventEntryUrl } from "@/lib/utils/event-entry-url";
+import { isClaimTokenExpired } from "./claim-guest-account";
 
 /** Los callers no esperan esta promesa: el trabajo se registra en after() al llamarla. */
 export function notifyEventTicketConfirmation(input: {
@@ -53,6 +54,11 @@ async function sendConfirmation(input: Parameters<typeof notifyEventTicketConfir
   if (!event || !user) return;
   const { ticket, attendees } = await loadOnlineAttendees(event, user.id);
   const kind = input.kind ?? "purchase";
+  // El link de reclamo nunca debe bloquear la confirmación.
+  const claimUrl =
+    kind === "purchase"
+      ? await buildClaimUrl(event, user.id, ticket).catch(() => undefined)
+      : undefined;
 
   await sendEmailSafe(
     buildEventTicketConfirmationEmail({
@@ -70,6 +76,7 @@ async function sendConfirmation(input: Parameters<typeof notifyEventTicketConfir
       eventUrl: `${getBaseUrl()}/eventos/${event.id}`,
       preferencesUrl: `${getBaseUrl()}/panel/mi-perfil?tab=correos`,
       entryLinks: attendees.length ? entryLinksFor(attendees, user.email) : undefined,
+      claimUrl,
       branding,
     })
   );
@@ -112,6 +119,23 @@ async function sendConfirmation(input: Parameters<typeof notifyEventTicketConfir
       branding,
     })
   );
+}
+
+/**
+ * Link de reclamo para una compra guest sin reclamar. Va sólo por correo: así
+ * llega únicamente a quien controla el email (el navegador sólo lo recibe si
+ * el guest lo creó esa misma compra).
+ */
+async function buildClaimUrl(
+  event: Event,
+  userId: string,
+  loaded: EventTicket | null
+): Promise<string | undefined> {
+  const ticket = loaded ?? (await eventTicketRepository.findByEventAndUser(event.id, userId));
+  if (!ticket?.claimToken || isClaimTokenExpired(ticket.createdAt)) return undefined;
+  const auth = await userRepository.findAuthSummaryById(userId);
+  if (!auth || auth.hasPassword || auth.emailVerified) return undefined;
+  return `${getBaseUrl()}/eventos/confirmacion/${ticket.id}?token=${encodeURIComponent(ticket.claimToken)}`;
 }
 
 /** Tope de correos directos a asistentes por compra (anti-spam). */

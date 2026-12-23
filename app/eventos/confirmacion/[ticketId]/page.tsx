@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle, Clock } from "lucide-react";
+import { CheckCircle, Clock, Mail } from "lucide-react";
 import {
   eventRepository,
   eventTicketRepository,
@@ -27,6 +27,28 @@ function formatDateTime(date: Date, tz: string): string {
   });
 }
 
+/** Sin token no mostramos datos del ticket (el ticketId no es secreto). */
+function CheckEmailNotice() {
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-col items-center px-[var(--space-4)] py-[var(--space-16)] text-center">
+      <Mail className="size-14 text-[var(--color-primary)]" aria-hidden />
+      <h1 className="mt-[var(--space-5)] font-display text-3xl font-semibold text-[var(--color-primary)]">
+        ¡Gracias por tu compra!
+      </h1>
+      <p className="mt-[var(--space-2)] text-[var(--color-text-muted)]">
+        Revisa tu correo: te enviamos tu entrada (o te la enviaremos apenas se confirme el pago)
+        junto con el enlace para activar tu cuenta.
+      </p>
+      <Link
+        href="/eventos"
+        className="mt-[var(--space-6)] text-sm font-medium text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:text-[var(--color-secondary)]"
+      >
+        Ver más eventos
+      </Link>
+    </main>
+  );
+}
+
 export default async function EventConfirmationPage({
   params,
   searchParams,
@@ -36,7 +58,8 @@ export default async function EventConfirmationPage({
 }) {
   const { ticketId } = await params;
   const { token } = await searchParams;
-  if (!token) notFound();
+  // Guest con email que ya tenía usuario: el token sólo va por correo.
+  if (!token) return <CheckEmailNotice />;
 
   const ticket = await eventTicketRepository.findByClaimToken(token);
   if (!ticket || ticket.id !== ticketId) notFound();
