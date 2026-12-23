@@ -229,16 +229,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { prisma } = await import("@/lib/adapters/db/prisma");
         const { getDefaultCenter } = await import("@/lib/server/default-center");
         const center = await getDefaultCenter();
-        const dbUser = center
-          ? await prisma.user.findUnique({
-              where: { centerId_email: { centerId: center.id, email: user.email! } },
-            })
-          : null;
-        const membership = dbUser
-          ? await prisma.userCenterRole.findUnique({
-              where: { userId_centerId: { userId: dbUser.id, centerId: dbUser.centerId } },
-            })
-          : null;
+        const dbUser =
+          center &&
+          (await prisma.user.findUnique({
+            where: { centerId_email: { centerId: center.id, email: user.email! } },
+            include: { memberships: { where: { centerId: center.id } } },
+          }));
+        const membership = dbUser?.memberships[0];
         if (dbUser && membership) {
           token.id = dbUser.id;
           token.email = dbUser.email;

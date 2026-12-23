@@ -9,7 +9,6 @@ vi.mock("@/lib/adapters/db", () => ({
   loginAttemptRepository: { create: mocks.createAttempt },
   authTokenRepository: {},
   userRepository: {},
-  centerRepository: {},
 }));
 vi.mock("@/lib/application/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true })),

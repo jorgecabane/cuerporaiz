@@ -3,10 +3,10 @@ import { auth } from "@/auth";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/application/check-rate-limit";
 import { requestEmailVerification } from "@/lib/application/request-email-verification";
-import { authTokenRepository, loginAttemptRepository, centerRepository, userRepository, prisma } from "@/lib/adapters/db";
+import { authTokenRepository, loginAttemptRepository, userRepository, prisma } from "@/lib/adapters/db";
 import { buildEmailVerificationEmail } from "@/lib/email/auth";
 import { sendEmailSafe } from "@/lib/application/send-email";
-import { getEmailBranding, defaultBranding } from "@/lib/email/branding";
+import { getEmailBranding } from "@/lib/email/branding";
 import { getBaseUrl } from "@/lib/utils/base-url";
 import { getDefaultCenter } from "@/lib/server/default-center";
 
@@ -45,10 +45,7 @@ export async function POST(request: Request) {
         );
       }
       const center = await getDefaultCenter();
-      if (!center) {
-        return NextResponse.json({ success: true }, { status: 200 });
-      }
-      const user = await userRepository.findByEmail(center.id, parsed.data.email);
+      const user = center && (await userRepository.findByEmail(center.id, parsed.data.email));
       if (!user) {
         return NextResponse.json({ success: true }, { status: 200 });
       }
@@ -85,9 +82,8 @@ export async function POST(request: Request) {
 
     const token = await requestEmailVerification(userId, authTokenRepository);
 
-    const center = await centerRepository.findById(centerId);
     const baseUrl = getBaseUrl();
-    const branding = center ? await getEmailBranding(center.id) : defaultBranding();
+    const branding = await getEmailBranding(centerId);
 
     sendEmailSafe(
       buildEmailVerificationEmail({

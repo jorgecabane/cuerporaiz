@@ -23,10 +23,10 @@ async function main() {
   const hash = await bcrypt.hash(password, 12);
 
   const user = await prisma.user.upsert({
-    where: { centerId_email: { centerId: center.id, email: email } },
+    where: { centerId_email: { centerId: center.id, email } },
     create: {
       centerId: center.id,
-      email: email,
+      email,
       passwordHash: hash,
       name: "Administrator",
       emailVerifiedAt: new Date(),

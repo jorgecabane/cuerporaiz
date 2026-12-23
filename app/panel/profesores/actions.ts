@@ -18,8 +18,9 @@ export async function createInstructor(formData: FormData): Promise<void> {
   await instructorRepository.create(centerId, { name, email, imageUrl: imageUrl || null });
 
   // Si el User recién fue creado por el repo, generamos token de invitación
-  // y mandamos correo con link a set-password. Si ya tenía cuenta, no mandamos
-  // (el rol se agregó silenciosamente; el profe sigue usando su contraseña actual).
+  // y mandamos correo con link a set-password. Si ya tenía cuenta en este centro,
+  // no mandamos: el repo cambió su membresía a INSTRUCTOR (un admin conserva su
+  // rol) y el profe sigue usando su contraseña actual.
   const user = await prisma.user.findUnique({
     where: { centerId_email: { centerId, email } },
     select: { id: true, passwordHash: true, emailVerifiedAt: true },

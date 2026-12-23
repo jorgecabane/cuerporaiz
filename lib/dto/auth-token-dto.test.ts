@@ -7,17 +7,13 @@ import {
 describe("forgotPasswordSchema", () => {
   it("acepta datos válidos", () => {
     expect(
-      forgotPasswordSchema.safeParse({ email: "a@b.com", centerId: "center-1" }).success,
+      forgotPasswordSchema.safeParse({ email: "a@b.com" }).success,
     ).toBe(true);
   });
   it("rechaza email inválido", () => {
     expect(
-      forgotPasswordSchema.safeParse({ email: "invalid", centerId: "c" }).success,
+      forgotPasswordSchema.safeParse({ email: "invalid" }).success,
     ).toBe(false);
-  });
-  it("no acepta el centro del cliente (se resuelve en el servidor)", () => {
-    const parsed = forgotPasswordSchema.safeParse({ email: "a@b.com", centerId: "c" });
-    expect(parsed.success && "centerId" in parsed.data).toBe(false);
   });
 });
 

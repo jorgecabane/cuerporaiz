@@ -10,6 +10,9 @@ import { getBaseUrl } from "@/lib/utils/base-url";
 import { getClientIp } from "@/lib/utils/client-ip";
 import { getDefaultCenter } from "@/lib/server/default-center";
 
+const ok = () =>
+  NextResponse.json({ success: true, message: "Si el email existe, recibirás un enlace" }, { status: 200 });
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -24,10 +27,7 @@ export async function POST(request: Request) {
     // Una cuenta por centro: se recupera la cuenta del centro del deployment.
     const center = await getDefaultCenter();
     if (!center) {
-      return NextResponse.json(
-        { success: true, message: "Si el email existe, recibirás un enlace" },
-        { status: 200 }
-      );
+      return ok();
     }
     const centerId = center.id;
     const ip = getClientIp(request) ?? "unknown";
@@ -67,10 +67,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(
-      { success: true, message: "Si el email existe, recibirás un enlace" },
-      { status: 200 }
-    );
+    return ok();
   } catch (err) {
     console.error("[forgot-password]", err);
     return NextResponse.json(
