@@ -8,7 +8,8 @@ import { sendSecurityAlert } from "./security-alerts";
 
 const REFRESH_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
-export async function refreshExpiringMpTokens(now: Date): Promise<{ refreshed: number; failed: number }> {
+/** Solo el centro del deployment: el token se obtuvo con su app de MP (MP_APP_ID). */
+export async function refreshExpiringMpTokens(now: Date, centerId: string): Promise<{ refreshed: number; failed: number }> {
   const clientId = process.env.MP_APP_ID?.trim();
   const clientSecret = process.env.MP_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
@@ -19,14 +20,15 @@ export async function refreshExpiringMpTokens(now: Date): Promise<{ refreshed: n
   // Sin enabled: un centro con MP apagado igual mantiene vivo su token para cuando lo vuelva a prender.
   const configs = await prisma.centerMercadoPagoConfig.findMany({
     where: {
+      centerId,
       refreshToken: { not: null },
       OR: [{ tokenExpiresAt: null }, { tokenExpiresAt: { lte: new Date(now.getTime() + REFRESH_WINDOW_MS) } }],
     },
-    select: { centerId: true, refreshToken: true },
+    select: { refreshToken: true },
   });
 
   let refreshed = 0;
-  for (const { centerId, refreshToken } of configs) {
+  for (const { refreshToken } of configs) {
     try {
       const res = await fetch("https://api.mercadopago.com/oauth/token", {
         method: "POST",

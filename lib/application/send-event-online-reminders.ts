@@ -43,12 +43,13 @@ export function groupReminderRecipients(rows: ReminderRow[]): ReminderGroup[] {
   return [...groups.values()];
 }
 
-export async function sendEventOnlineReminders(now: Date): Promise<{ sent: number }> {
+/** Solo eventos del centro del deployment (los links usan su URL base). */
+export async function sendEventOnlineReminders(now: Date, centerId: string): Promise<{ sent: number }> {
   const from = new Date(now.getTime() + 60 * 60 * 1000);
   const to = new Date(now.getTime() + 3 * 60 * 60 * 1000);
   // Compras hechas antes de marcar el evento online todavía no tienen cupos.
   const events = await prisma.event.findMany({
-    where: { isOnline: true, status: "PUBLISHED", startsAt: { gte: from, lte: to } },
+    where: { centerId, isOnline: true, status: "PUBLISHED", startsAt: { gte: from, lte: to } },
     select: { id: true },
   });
   for (const e of events) await ensureSeatsForEvent(e.id);
@@ -57,7 +58,7 @@ export async function sendEventOnlineReminders(now: Date): Promise<{ sent: numbe
     where: {
       reminderSentAt: null,
       revokedAt: null,
-      ticket: { status: "PAID", event: { isOnline: true, status: "PUBLISHED", startsAt: { gte: from, lte: to } } },
+      ticket: { status: "PAID", event: { centerId, isOnline: true, status: "PUBLISHED", startsAt: { gte: from, lte: to } } },
     },
     include: { ticket: { include: { user: { select: { id: true, email: true, name: true } }, event: true } } },
   });

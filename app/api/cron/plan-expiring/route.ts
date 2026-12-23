@@ -9,11 +9,14 @@ import { getBaseUrl } from "@/lib/utils/base-url";
 import { shouldSendExpiringNotice } from "@/lib/domain/user-plan";
 import { MAX_PLAN_EXPIRING_NOTICE_DAYS } from "@/lib/domain/center-policy";
 import { isCronAuthorized } from "@/lib/utils/cron-auth";
+import { getCronCenterId } from "@/lib/server/cron-center";
 
 export async function GET(request: Request) {
   if (!isCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const centerId = await getCronCenterId("plan-expiring");
+  if (!centerId) return NextResponse.json({ ok: true, skipped: "no-center" });
 
   const now = new Date();
   // +1 día de holgura: se compara por fecha civil en la zona del centro.
@@ -22,6 +25,7 @@ export async function GET(request: Request) {
   // Candidatos amplios; cada centro define con cuántos días avisar (Center.planExpiringNoticeDays).
   const candidates = await prisma.userPlan.findMany({
     where: {
+      centerId,
       status: "ACTIVE",
       validUntil: { gte: now, lte: maxWindow },
       subscriptionId: null,
@@ -36,6 +40,7 @@ export async function GET(request: Request) {
     shouldSendExpiringNotice(up, now, up.center.planExpiringNoticeDays, up.center.timezone)
   );
 
+  const branding = await getEmailBranding(centerId);
   let sent = 0;
   const baseUrl = getBaseUrl();
 
@@ -43,7 +48,6 @@ export async function GET(request: Request) {
     const canSend = await shouldSendEmail(up.userId, up.centerId, "planExpiring");
     if (!canSend) continue;
 
-    const branding = await getEmailBranding(up.centerId);
     const expiryDate = formatLongDate(up.validUntil!, branding.timezone);
 
     sendEmailSafe(buildPlanExpiringEmail({
