@@ -29,7 +29,7 @@ async function main() {
   const center = await prisma.center.findUnique({ where: { slug: "e2e-test" } });
   if (!center) throw new Error("Centro e2e-test no existe; corre `npm run db:seed`");
 
-  const student = await prisma.user.findUnique({ where: { email: STUDENT_EMAIL } });
+  const student = await prisma.user.findFirst({ where: { email: STUDENT_EMAIL } });
   if (!student) throw new Error(`Student ${STUDENT_EMAIL} no existe; corre seed`);
 
   // Crear o reusar el evento FREE (mañana 10:00).

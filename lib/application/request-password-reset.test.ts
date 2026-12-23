@@ -77,6 +77,7 @@ describe("requestPasswordReset", () => {
 
     const result = await requestPasswordReset("user@example.com", "center-1", deps);
 
+    expect(deps.userRepo.findByEmail).toHaveBeenCalledWith("center-1", "user@example.com");
     expect(result.success).toBe(true);
     expect(result.token).toBeDefined();
     expect(result.userId).toBe(user.id);

@@ -20,7 +20,10 @@ export async function createInstructor(formData: FormData): Promise<void> {
   // Si el User recién fue creado por el repo, generamos token de invitación
   // y mandamos correo con link a set-password. Si ya tenía cuenta, no mandamos
   // (el rol se agregó silenciosamente; el profe sigue usando su contraseña actual).
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, emailVerifiedAt: true } });
+  const user = await prisma.user.findUnique({
+    where: { centerId_email: { centerId, email } },
+    select: { id: true, passwordHash: true, emailVerifiedAt: true },
+  });
   const isFirstTime = user && !user.emailVerifiedAt;
 
   if (user && isFirstTime) {

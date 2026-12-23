@@ -24,18 +24,11 @@ export async function createClient(data: {
   }
   const centerId = session.user.centerId as string;
 
-  const existing = await userRepository.findByEmail(data.email);
+  // Una cuenta por centro: si el email existe en otro centro es otra cuenta y
+  // no se toca; acá sólo importa si ya existe en ESTE centro.
+  const existing = await userRepository.findByEmail(centerId, data.email);
   if (existing) {
-    const memberships = await prisma.userCenterRole.findMany({
-      where: { userId: existing.id, centerId },
-    });
-    if (memberships.length > 0) {
-      return { error: "Este email ya está registrado en tu centro" };
-    }
-    // Usuario existente en otro centro: solo agregamos el rol.
-    await userRepository.addRole(existing.id, centerId, "STUDENT");
-    revalidatePath("/panel/clientes");
-    return {};
+    return { error: "Este email ya está registrado en tu centro" };
   }
 
   // Usuario nuevo: creamos cuenta con contraseña random + le mandamos invitación
@@ -43,6 +36,7 @@ export async function createClient(data: {
   const tempPassword = randomUUID().slice(0, 12);
   const passwordHash = await bcrypt.hash(tempPassword, 10);
   const user = await userRepository.create({
+    centerId,
     email: data.email,
     passwordHash,
     name: data.name || null,
@@ -93,8 +87,13 @@ export async function updateClient(data: {
     return { error: "Cliente no encontrado en este centro" };
   }
 
+  const emailTaken = await userRepository.findByEmail(centerId, data.email);
+  if (emailTaken && emailTaken.id !== data.userId) {
+    return { error: "Ya existe otro cliente con ese email en tu centro" };
+  }
+
   await prisma.user.update({
-    where: { id: data.userId },
+    where: { id: data.userId, centerId },
     data: {
       name: data.name || null,
       lastName: data.lastName || null,

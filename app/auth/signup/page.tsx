@@ -15,7 +15,6 @@ function SignupForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const centerId = process.env.NEXT_PUBLIC_DEFAULT_CENTER_SLUG ?? "";
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -31,7 +30,6 @@ function SignupForm() {
           email,
           password,
           name: name || undefined,
-          centerId,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -55,7 +53,7 @@ function SignupForm() {
           Crear cuenta en {centerName}
         </h1>
 
-        <GoogleSignInButton centerId={centerId} callbackUrl={callbackUrl} />
+        <GoogleSignInButton callbackUrl={callbackUrl} />
 
         <div className="my-[var(--space-5)] flex items-center gap-3">
           <div className="h-px flex-1 bg-[var(--color-border)]" />

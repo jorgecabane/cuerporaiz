@@ -43,6 +43,7 @@ export const userRepository: IUserRepository = {
   async create(data: CreateUserInput) {
     const u = await prisma.user.create({
       data: {
+        centerId: data.centerId,
         email: data.email,
         passwordHash: data.passwordHash,
         name: data.name ?? null,
@@ -52,14 +53,14 @@ export const userRepository: IUserRepository = {
     return toDomainUser(u);
   },
 
-  async findByEmail(email: string) {
-    const u = await prisma.user.findUnique({ where: { email } });
+  async findByEmail(centerId: CenterId, email: string) {
+    const u = await prisma.user.findUnique({ where: { centerId_email: { centerId, email } } });
     return u ? toDomainUser(u) : null;
   },
 
-  async findAuthSummaryByEmail(email: string) {
+  async findAuthSummaryByEmail(centerId: CenterId, email: string) {
     const u = await prisma.user.findUnique({
-      where: { email },
+      where: { centerId_email: { centerId, email } },
       select: { id: true, name: true, phone: true, passwordHash: true, emailVerifiedAt: true },
     });
     if (!u) return null;

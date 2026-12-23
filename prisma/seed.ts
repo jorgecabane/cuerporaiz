@@ -23,9 +23,10 @@ async function main() {
   const hash = await bcrypt.hash(password, 12);
 
   const user = await prisma.user.upsert({
-    where: { email },
+    where: { centerId_email: { centerId: center.id, email: email } },
     create: {
-      email,
+      centerId: center.id,
+      email: email,
       passwordHash: hash,
       name: "Administrator",
       emailVerifiedAt: new Date(),
@@ -50,8 +51,9 @@ async function main() {
   const studentPassword = process.env.SEED_STUDENT_PASSWORD ?? "student123";
   const studentHash = await bcrypt.hash(studentPassword, 12);
   const student = await prisma.user.upsert({
-    where: { email: studentEmail },
+    where: { centerId_email: { centerId: center.id, email: studentEmail } },
     create: {
+      centerId: center.id,
       email: studentEmail,
       passwordHash: studentHash,
       name: "Student E2E",
@@ -76,8 +78,9 @@ async function main() {
   const instructorPassword = process.env.SEED_INSTRUCTOR_PASSWORD ?? "instructor123";
   const instructorHash = await bcrypt.hash(instructorPassword, 12);
   const instructor = await prisma.user.upsert({
-    where: { email: instructorEmail },
+    where: { centerId_email: { centerId: center.id, email: instructorEmail } },
     create: {
+      centerId: center.id,
       email: instructorEmail,
       passwordHash: instructorHash,
       name: "Instructor E2E",

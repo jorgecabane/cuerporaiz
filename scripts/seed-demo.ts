@@ -136,10 +136,13 @@ async function resetDemo() {
       // Sin FK a Center: limpiar a mano.
       await tx.loginAttempt.deleteMany({ where: { centerId } });
       await tx.blogPostNotification.deleteMany({ where: { centerId } });
-      await tx.center.delete({ where: { id: centerId } }); // cascade al resto
     }
+    // User.centerId es Restrict: los usuarios demo se borran antes que el centro.
     if (demoUserIds.length > 0) {
       await tx.user.deleteMany({ where: { id: { in: demoUserIds } } });
+    }
+    if (center) {
+      await tx.center.delete({ where: { id: center.id } }); // cascade al resto
     }
   }, { timeout: 60_000 });
   console.log(center ? "Previous demo center removed." : "No previous demo center.");
@@ -264,6 +267,7 @@ async function main() {
   const allUsers = [...Object.values(staff), ...students];
   const created = await prisma.user.createManyAndReturn({
     data: allUsers.map((u, i) => ({
+      centerId,
       email: u.email,
       passwordHash: hash,
       name: u.name,

@@ -15,8 +15,9 @@ describe("forgotPasswordSchema", () => {
       forgotPasswordSchema.safeParse({ email: "invalid", centerId: "c" }).success,
     ).toBe(false);
   });
-  it("rechaza sin centerId", () => {
-    expect(forgotPasswordSchema.safeParse({ email: "a@b.com" }).success).toBe(false);
+  it("no acepta el centro del cliente (se resuelve en el servidor)", () => {
+    const parsed = forgotPasswordSchema.safeParse({ email: "a@b.com", centerId: "c" });
+    expect(parsed.success && "centerId" in parsed.data).toBe(false);
   });
 });
 

@@ -35,7 +35,7 @@ export async function resolveGuestUser(
   const name = input.name.trim();
   const phone = input.phone.trim();
 
-  const existing = await userRepository.findAuthSummaryByEmail(email);
+  const existing = await userRepository.findAuthSummaryByEmail(input.centerId, email);
 
   if (existing) {
     if (existing.hasPassword || existing.emailVerified) {
@@ -55,6 +55,7 @@ export async function resolveGuestUser(
   }
 
   const user = await userRepository.create({
+    centerId: input.centerId,
     email,
     passwordHash: "",
     name,

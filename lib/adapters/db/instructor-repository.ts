@@ -37,7 +37,9 @@ export const instructorRepository: IInstructorRepository = {
   },
 
   async create(centerId, data) {
-    const existing = await prisma.user.findUnique({ where: { email: data.email } });
+    const existing = await prisma.user.findUnique({
+      where: { centerId_email: { centerId, email: data.email } },
+    });
 
     if (existing) {
       const updatedUser = await prisma.user.update({
@@ -57,6 +59,7 @@ export const instructorRepository: IInstructorRepository = {
     const passwordHash = randomBytes(32).toString("hex");
     const newUser = await prisma.user.create({
       data: {
+        centerId,
         email: data.email,
         name: data.name,
         passwordHash,

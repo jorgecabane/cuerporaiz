@@ -50,22 +50,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Contraseña", type: "password" },
-        centerId: { label: "Centro", type: "text" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password || !credentials?.centerId) {
+        if (!credentials?.email || !credentials?.password) {
           return null;
         }
         const { authService } = await import("@/lib/adapters/auth");
-        const { centerRepository, loginAttemptRepository } = await import("@/lib/adapters/db");
+        const { loginAttemptRepository } = await import("@/lib/adapters/db");
         const { checkRateLimit } = await import("@/lib/application/check-rate-limit");
+        const { getDefaultCenter } = await import("@/lib/server/default-center");
 
         const email = String(credentials.email);
         const password = String(credentials.password);
-        const centerIdOrSlug = String(credentials.centerId);
-        const center =
-          (await centerRepository.findBySlug(centerIdOrSlug)) ??
-          (await centerRepository.findById(centerIdOrSlug));
+        // Una cuenta por centro: el centro es SIEMPRE el del deployment, nunca
+        // uno que mande el cliente.
+        const center = await getDefaultCenter();
         if (!center) {
           return null;
         }
@@ -149,7 +148,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const googleEmailVerified =
           (profile as { email_verified?: boolean } | undefined)?.email_verified === true;
 
-        let dbUser = await prisma.user.findUnique({ where: { email } });
+        const { getDefaultCenter } = await import("@/lib/server/default-center");
+        const center = await getDefaultCenter();
+        if (!center) return false;
+        const centerId = center.id;
+
+        // Una cuenta por centro: sólo se vincula con la cuenta de ESTE centro.
+        let dbUser = await prisma.user.findUnique({
+          where: { centerId_email: { centerId, email } },
+        });
 
         const decision = decideGoogleSignIn({
           googleEmailVerified,
@@ -161,15 +168,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return false;
         }
 
-        const defaultSlug = process.env.DEFAULT_CENTER_SLUG ?? "cuerporaiz";
-        const center = await prisma.center.findFirst({ where: { slug: defaultSlug } });
-        if (!center) return false;
-
-        const centerId = center.id;
-
         if (decision === "allow_new_user") {
           dbUser = await prisma.user.create({
             data: {
+              centerId,
               email,
               passwordHash: "",
               name: user.name ?? null,
@@ -220,20 +222,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return token;
       }
 
-      // Google OAuth flow: user present but no role/centerId yet
+      // Google OAuth flow: user present but no role/centerId yet.
+      // La cuenta es la del email en el centro del deployment (la que signIn
+      // acaba de crear o vincular); la sesión toma el centro de esa cuenta.
       if (user && !token.centerId) {
         const { prisma } = await import("@/lib/adapters/db/prisma");
-        const dbUser = await prisma.user.findUnique({
-          where: { email: user.email! },
-          include: { memberships: true },
-        });
-        if (dbUser && dbUser.memberships.length > 0) {
-          const membership = dbUser.memberships[0];
+        const { getDefaultCenter } = await import("@/lib/server/default-center");
+        const center = await getDefaultCenter();
+        const dbUser = center
+          ? await prisma.user.findUnique({
+              where: { centerId_email: { centerId: center.id, email: user.email! } },
+            })
+          : null;
+        const membership = dbUser
+          ? await prisma.userCenterRole.findUnique({
+              where: { userId_centerId: { userId: dbUser.id, centerId: dbUser.centerId } },
+            })
+          : null;
+        if (dbUser && membership) {
           token.id = dbUser.id;
           token.email = dbUser.email;
           token.name = dbUser.name;
           token.role = membership.role;
-          token.centerId = membership.centerId;
+          token.centerId = dbUser.centerId;
           token.tokenVersion = dbUser.tokenVersion;
           token.tokenVersionCheckedAt = Date.now();
         }
@@ -253,9 +264,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { prisma } = await import("@/lib/adapters/db/prisma");
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { tokenVersion: true },
+          select: { tokenVersion: true, centerId: true },
         });
-        if (!dbUser || dbUser.tokenVersion !== token.tokenVersion) {
+        if (
+          !dbUser ||
+          dbUser.tokenVersion !== token.tokenVersion ||
+          dbUser.centerId !== token.centerId
+        ) {
           return {}; // Invalidate session — forces re-login
         }
         token.tokenVersionCheckedAt = Date.now();

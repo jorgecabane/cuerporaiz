@@ -29,7 +29,7 @@ async function main() {
   });
 
   const studentEmail = process.env.SEED_STUDENT_EMAIL ?? "student@e2e.test";
-  const student = await prisma.user.findUnique({ where: { email: studentEmail } });
+  const student = await prisma.user.findFirst({ where: { email: studentEmail } });
   if (!student) throw new Error(`Student ${studentEmail} no existe`);
 
   await prisma.userCenterRole.updateMany({

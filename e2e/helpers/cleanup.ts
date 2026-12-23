@@ -83,8 +83,9 @@ export async function ensureE2EUser(opts: {
   if (!prisma) return null;
   const verifiedAt = new Date();
   const user = await prisma.user.upsert({
-    where: { email: opts.email },
+    where: { centerId_email: { centerId: opts.centerId, email: opts.email } },
     create: {
+      centerId: opts.centerId,
       email: opts.email,
       passwordHash: opts.passwordHash,
       name: opts.name ?? "E2E User",
@@ -253,7 +254,7 @@ export async function seedPendingTransferOrder(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
   const amountCents = opts.amountCents ?? 29900;
 
@@ -471,7 +472,7 @@ export async function seedEventTicket(opts: {
 }): Promise<{ id: string } | null> {
   const prisma = await getPrisma();
   if (!prisma) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
   // Si ya existe (unique en eventId+userId), lo reusamos seteándolo al estado pedido.
   const existing = await prisma.eventTicket.findUnique({
@@ -574,7 +575,7 @@ export async function seedTier1PendingMpOrder(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
   const amountCents = opts.amountCents ?? 29900;
 
@@ -756,7 +757,7 @@ export async function seedTier1UserPlanForExistingUser(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
 
   const planName = opts.planName ?? `Tier1 Plan ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -827,7 +828,7 @@ export async function getTier1LatestEmailVerificationToken(
 ): Promise<{ token: string; expiresAt: Date; userId: string } | null> {
   const prisma = await getPrisma();
   if (!prisma) return null;
-  const user = await prisma.user.findUnique({ where: { email: userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: userEmail } });
   if (!user) return null;
   const token = await prisma.emailVerificationToken.findFirst({
     where: { userId: user.id },
@@ -843,7 +844,7 @@ export async function getTier1UserEmailVerifiedAt(
 ): Promise<Date | null> {
   const prisma = await getPrisma();
   if (!prisma) return null;
-  const user = await prisma.user.findUnique({
+  const user = await prisma.user.findFirst({
     where: { email: userEmail },
     select: { emailVerifiedAt: true },
   });
@@ -856,7 +857,7 @@ export async function getTier1UserRolesByEmail(
 ): Promise<string[]> {
   const prisma = await getPrisma();
   if (!prisma) return [];
-  const user = await prisma.user.findUnique({
+  const user = await prisma.user.findFirst({
     where: { email: userEmail },
     select: { memberships: { select: { role: true } } },
   });
@@ -1032,7 +1033,7 @@ export async function seedTier2PendingSubscription(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
 
   const ok = await ensureMercadoPagoConfig(center.id);
@@ -1125,7 +1126,7 @@ export async function getLatestPasswordResetToken(
 ): Promise<{ id: string; token: string; expiresAt: Date; usedAt: Date | null } | null> {
   const prisma = await getPrisma();
   if (!prisma) return null;
-  const user = await prisma.user.findUnique({ where: { email: userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: userEmail } });
   if (!user) return null;
   const t = await prisma.passwordResetToken.findFirst({
     where: { userId: user.id },
@@ -1148,7 +1149,7 @@ export async function seedTier2PasswordResetToken(opts: {
 }): Promise<{ id: string } | null> {
   const prisma = await getPrisma();
   if (!prisma) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
   const created = await prisma.passwordResetToken.create({
     data: {
@@ -1168,7 +1169,7 @@ export async function seedTier2PasswordResetToken(opts: {
 export async function cleanupTier2PasswordResetData(userEmail: string) {
   const prisma = await getPrisma();
   if (!prisma) return;
-  const user = await prisma.user.findUnique({ where: { email: userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: userEmail } });
   if (!user) return;
   await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }).catch(() => {});
   await prisma.loginAttempt.deleteMany({ where: { email: userEmail } }).catch(() => {});
@@ -1198,7 +1199,7 @@ export async function setUserPassword(userEmail: string, plainPassword: string) 
   if (!prisma) return;
   const bcrypt = await import("bcryptjs");
   const hash = await bcrypt.hash(plainPassword, 12);
-  await prisma.user.update({
+  await prisma.user.updateMany({
     where: { email: userEmail },
     data: { passwordHash: hash, tokenVersion: { increment: 1 } },
   });
@@ -1235,7 +1236,7 @@ export async function seedTier2ResetUser(opts: {
 export async function cleanupTier2User(userEmail: string) {
   const prisma = await getPrisma();
   if (!prisma) return;
-  const user = await prisma.user.findUnique({ where: { email: userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: userEmail } });
   if (!user) return;
   // userCenterRole y derivados se borran via cascade FK.
   await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }).catch(() => {});
@@ -1257,7 +1258,7 @@ export async function seedTier2ExpiredUserPlan(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
 
   const slug = opts.planName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -1463,7 +1464,7 @@ export async function cleanupTier2UserReservations(opts: {
   if (!prisma) return;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return;
   await prisma.reservation.deleteMany({
     where: { userId: user.id, liveClass: { centerId: center.id } },
@@ -1482,7 +1483,7 @@ export async function cleanupTier2UserPlansForUser(opts: {
   if (!prisma) return;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return;
   const ups = await prisma.userPlan.findMany({
     where: { userId: user.id, centerId: center.id },
@@ -1517,7 +1518,7 @@ export async function seedTier2PastReservation(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
   const startsAt = new Date(Date.now() - (opts.hoursAgo ?? 2) * 60 * 60 * 1000);
   const lc = await prisma.liveClass.create({
@@ -1576,7 +1577,7 @@ export async function cleanupTier2UserReservationsOnClasses(opts: {
 }) {
   const prisma = await getPrisma();
   if (!prisma || opts.liveClassIds.length === 0) return;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return;
   await prisma.reservation
     .deleteMany({ where: { userId: user.id, liveClassId: { in: opts.liveClassIds } } })
@@ -1637,7 +1638,7 @@ export async function seedTier2OnDemandUserPlanForExistingUser(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
 
   const planName = opts.planName ?? `OnDemand E2E ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1686,7 +1687,7 @@ export async function setTier2UserLegacyClient(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
   const membership = await prisma.userCenterRole.findUnique({
     where: { userId_centerId: { userId: user.id, centerId: center.id } },
@@ -1709,7 +1710,7 @@ export async function countTier2NoShowsThisMonth(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -1909,7 +1910,7 @@ export async function getTier2ReservationStatus(
  * Crea LiveClass pasada + Reservation CONFIRMED en el centro "e2e-foreign".
  * Asume `seedForeignCenterFixtures()` ya creó el centro. Usa al usuario
  * `userEmail` (que vive en `e2e-test`) como dueño de la reserva — es válido
- * porque User es global; solo el centerId de la clase importa para attendance.
+ * (la DB no ata Reservation al centro del user); solo el centerId de la clase importa para attendance.
  *
  * Útil para defense-in-depth: admin/instructor de centro A intenta marcar
  * asistencia de una reserva cuya LiveClass pertenece al centro B.
@@ -1923,7 +1924,7 @@ export async function seedForeignCenterPastReservation(opts: {
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: "e2e-foreign" } });
   if (!center) return null;
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!user) return null;
   const startsAt = new Date(Date.now() - (opts.hoursAgo ?? 2) * 60 * 60 * 1000);
   const lc = await prisma.liveClass.create({
@@ -2135,7 +2136,7 @@ export async function seedPeriodLimitedPlanForUser(opts: {
   const prisma = await getPrisma();
   if (!prisma) return null;
   const center = await prisma.center.findUnique({ where: { slug: opts.centerSlug } });
-  const user = await prisma.user.findUnique({ where: { email: opts.userEmail } });
+  const user = await prisma.user.findFirst({ where: { email: opts.userEmail } });
   if (!center || !user) return null;
   const previous = await prisma.userPlan.findMany({ where: { userId: user.id, centerId: center.id } });
   for (const up of previous) {
@@ -2248,7 +2249,7 @@ export async function removeTrialPlan(centerSlug: string): Promise<void> {
 export async function setUserImageUrl(email: string, imageUrl: string | null): Promise<string | null | undefined> {
   const prisma = await getPrisma();
   if (!prisma) return undefined;
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { email } });
   if (!user) return undefined;
   await prisma.user.update({ where: { id: user.id }, data: { imageUrl } });
   return user.imageUrl;
