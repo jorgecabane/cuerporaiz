@@ -7,9 +7,21 @@
  *
  * Sólo aplica a usuarios passwordless sin email verificado; si ya tiene
  * contraseña o está verificado, debe iniciar sesión / recuperar contraseña.
+ *
+ * El token vence 72 h después de creado el ticket. Vencido, la cuenta se
+ * recupera con "¿Olvidaste tu contraseña?" (reset-password también sirve a
+ * usuarios passwordless y verifica el email).
  */
+export const CLAIM_TOKEN_TTL_MS = 72 * 60 * 60 * 1000;
+
+export function isClaimTokenExpired(ticketCreatedAt: Date, now: Date = new Date()): boolean {
+  return now.getTime() - ticketCreatedAt.getTime() > CLAIM_TOKEN_TTL_MS;
+}
+
 export interface ClaimGuestAccountDeps {
-  findTicketByClaimToken: (token: string) => Promise<{ id: string; userId: string } | null>;
+  findTicketByClaimToken: (
+    token: string
+  ) => Promise<{ id: string; userId: string; createdAt: Date } | null>;
   findUserAuthById: (userId: string) => Promise<{ hasPassword: boolean; emailVerified: boolean } | null>;
   setPasswordAndVerify: (userId: string, passwordHash: string) => Promise<void>;
   hashPassword: (password: string) => Promise<string>;
@@ -17,7 +29,7 @@ export interface ClaimGuestAccountDeps {
 
 export type ClaimGuestAccountResult =
   | { success: true }
-  | { success: false; code: "INVALID_TOKEN" | "ALREADY_REGISTERED" | "WEAK_PASSWORD" };
+  | { success: false; code: "INVALID_TOKEN" | "TOKEN_EXPIRED" | "ALREADY_REGISTERED" | "WEAK_PASSWORD" };
 
 export async function claimGuestAccount(
   input: { ticketId: string; token: string; password: string },
@@ -30,6 +42,9 @@ export async function claimGuestAccount(
   const ticket = await deps.findTicketByClaimToken(input.token);
   if (!ticket || ticket.id !== input.ticketId) {
     return { success: false, code: "INVALID_TOKEN" };
+  }
+  if (isClaimTokenExpired(ticket.createdAt)) {
+    return { success: false, code: "TOKEN_EXPIRED" };
   }
 
   const auth = await deps.findUserAuthById(ticket.userId);

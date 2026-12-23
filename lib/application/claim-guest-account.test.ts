@@ -1,9 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { claimGuestAccount, type ClaimGuestAccountDeps } from "./claim-guest-account";
+import {
+  claimGuestAccount,
+  isClaimTokenExpired,
+  CLAIM_TOKEN_TTL_MS,
+  type ClaimGuestAccountDeps,
+} from "./claim-guest-account";
 
 function makeDeps(overrides: Partial<ClaimGuestAccountDeps> = {}): ClaimGuestAccountDeps {
   return {
-    findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "ticket-1", userId: "user-1" }),
+    findTicketByClaimToken: vi
+      .fn()
+      .mockResolvedValue({ id: "ticket-1", userId: "user-1", createdAt: new Date() }),
     findUserAuthById: vi.fn().mockResolvedValue({ hasPassword: false, emailVerified: false }),
     setPasswordAndVerify: vi.fn().mockResolvedValue(undefined),
     hashPassword: vi.fn().mockResolvedValue("hashed"),
@@ -42,7 +49,7 @@ describe("claimGuestAccount", () => {
 
   it("rechaza si el ticketId no coincide con el del token", async () => {
     const deps = makeDeps({
-      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "otro-ticket", userId: "user-1" }),
+      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "otro-ticket", userId: "user-1", createdAt: new Date() }),
     });
     const result = await claimGuestAccount(INPUT, deps);
     expect(result).toEqual({ success: false, code: "INVALID_TOKEN" });
@@ -63,5 +70,37 @@ describe("claimGuestAccount", () => {
     });
     const result = await claimGuestAccount(INPUT, deps);
     expect(result).toEqual({ success: false, code: "ALREADY_REGISTERED" });
+  });
+
+  it("token vencido (>72 h desde el ticket) → TOKEN_EXPIRED sin tocar la cuenta", async () => {
+    const createdAt = new Date(Date.now() - CLAIM_TOKEN_TTL_MS - 60_000);
+    const deps = makeDeps({
+      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "ticket-1", userId: "user-1", createdAt }),
+    });
+    const result = await claimGuestAccount(INPUT, deps);
+    expect(result).toEqual({ success: false, code: "TOKEN_EXPIRED" });
+    expect(deps.setPasswordAndVerify).not.toHaveBeenCalled();
+  });
+
+  it("token dentro de las 72 h → reclama la cuenta", async () => {
+    const createdAt = new Date(Date.now() - CLAIM_TOKEN_TTL_MS + 60_000);
+    const deps = makeDeps({
+      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "ticket-1", userId: "user-1", createdAt }),
+    });
+    const result = await claimGuestAccount(INPUT, deps);
+    expect(result).toEqual({ success: true });
+    expect(deps.setPasswordAndVerify).toHaveBeenCalledWith("user-1", "hashed");
+  });
+});
+
+describe("isClaimTokenExpired", () => {
+  const now = new Date("2026-12-22T12:00:00Z");
+
+  it("vigente justo a las 72 h", () => {
+    expect(isClaimTokenExpired(new Date(now.getTime() - CLAIM_TOKEN_TTL_MS), now)).toBe(false);
+  });
+
+  it("vencido pasado las 72 h", () => {
+    expect(isClaimTokenExpired(new Date(now.getTime() - CLAIM_TOKEN_TTL_MS - 1), now)).toBe(true);
   });
 });

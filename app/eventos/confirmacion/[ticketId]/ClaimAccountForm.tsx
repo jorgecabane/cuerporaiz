@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 
@@ -10,10 +11,31 @@ type Props = {
   email: string;
 };
 
+/** El enlace de reclamo venció (72 h): la cuenta se recupera con "¿Olvidaste tu contraseña?". */
+export function ClaimExpiredNotice() {
+  return (
+    <div className="rounded-[var(--radius-2xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-6)] text-center">
+      <p className="font-display text-lg font-semibold text-[var(--color-primary)]">
+        Este enlace para crear tu cuenta expiró
+      </p>
+      <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        Igual puedes crear tu contraseña desde «¿Olvidaste tu contraseña?» con el mismo correo.
+      </p>
+      <Link
+        href="/auth/forgot-password"
+        className="mt-[var(--space-4)] inline-flex min-h-[44px] items-center justify-center font-medium text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:text-[var(--color-secondary)]"
+      >
+        ¿Olvidaste tu contraseña?
+      </Link>
+    </div>
+  );
+}
+
 export function ClaimAccountForm({ ticketId, token, email }: Props) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [expired, setExpired] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,6 +47,10 @@ export function ClaimAccountForm({ ticketId, token, email }: Props) {
         body: JSON.stringify({ ticketId, token, password }),
       });
       const data = await res.json();
+      if (data.code === "TOKEN_EXPIRED") {
+        setExpired(true);
+        return;
+      }
       if (!res.ok) {
         toast.error(data.message ?? "No pudimos crear tu cuenta.");
         return;
@@ -37,6 +63,8 @@ export function ClaimAccountForm({ ticketId, token, email }: Props) {
       setLoading(false);
     }
   }
+
+  if (expired) return <ClaimExpiredNotice />;
 
   if (done) {
     return (

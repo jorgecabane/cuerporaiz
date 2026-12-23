@@ -175,6 +175,26 @@ describe("createEventCheckout", () => {
     );
   });
 
+  it("guest: el claimToken viaja sólo en la back_url de éxito", async () => {
+    mocks.eventTicketRepository.create.mockImplementation((data) =>
+      Promise.resolve(makeTicket({ claimToken: data.claimToken ?? null }))
+    );
+    await createEventCheckout({ ...BASE_INPUT, isGuest: true });
+
+    const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
+    const token = mocks.eventTicketRepository.create.mock.calls[0][0].claimToken;
+    expect(token).toEqual(expect.any(String));
+    expect(new URL(backUrls.success).searchParams.get("token")).toBe(token);
+    expect(backUrls.failure).not.toContain("token=");
+    expect(backUrls.pending).not.toContain("token=");
+  });
+
+  it("autenticado: la back_url no lleva token", async () => {
+    await createEventCheckout(BASE_INPUT);
+    const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
+    expect(backUrls.success).not.toContain("token=");
+  });
+
   it("evento gratuito: crea ticket PAID directamente, sin MP", async () => {
     mocks.eventRepository.findById.mockResolvedValue(makeEvent({ amountCents: 0 }));
     const freeTicket = makeTicket({ amountCents: 0, status: "PENDING" });

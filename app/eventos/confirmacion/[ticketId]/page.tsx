@@ -7,7 +7,8 @@ import {
   userRepository,
 } from "@/lib/adapters/db";
 import { getCenterTimezone } from "@/lib/datetime/center-timezone";
-import { ClaimAccountForm } from "./ClaimAccountForm";
+import { ClaimAccountForm, ClaimExpiredNotice } from "./ClaimAccountForm";
+import { isClaimTokenExpired } from "@/lib/application/claim-guest-account";
 import { formatPriceOrFree } from "@/lib/domain/money";
 import { ensureEventAttendees } from "@/lib/application/ensure-event-attendees";
 import { entryLinksFor } from "@/lib/email/event-online";
@@ -103,7 +104,11 @@ export default async function EventConfirmationPage({
 
       {showClaim && (
         <div className="mt-[var(--space-5)] w-full">
-          <ClaimAccountForm ticketId={ticket.id} token={token} email={user?.email ?? ""} />
+          {isClaimTokenExpired(ticket.createdAt) ? (
+            <ClaimExpiredNotice />
+          ) : (
+            <ClaimAccountForm ticketId={ticket.id} token={token} email={user?.email ?? ""} />
+          )}
         </div>
       )}
 

@@ -117,10 +117,16 @@ async function upsertTicket(input: {
   return ticket;
 }
 
-function buildBackUrls(base: string, centerId: string, ticketId: string) {
+/**
+ * `claimToken` (sólo compras guest) viaja en la back_url de éxito: así sólo
+ * el navegador del comprador llega a la confirmación con el token. Nunca se
+ * resuelve desde la DB por ticketId (el ticketId no es secreto).
+ */
+function buildBackUrls(base: string, centerId: string, ticketId: string, claimToken?: string | null) {
   const safe = base.replace(/\/$/, "");
+  const tokenParam = claimToken ? `&token=${encodeURIComponent(claimToken)}` : "";
   return {
-    success: `${safe}/api/events/checkout/success?centerId=${centerId}&ticketId=${ticketId}`,
+    success: `${safe}/api/events/checkout/success?centerId=${centerId}&ticketId=${ticketId}${tokenParam}`,
     failure: `${safe}/api/events/checkout/failure?centerId=${centerId}&ticketId=${ticketId}`,
     pending: `${safe}/api/events/checkout/pending?centerId=${centerId}&ticketId=${ticketId}`,
   };
@@ -276,7 +282,7 @@ export async function createEventCheckout(
     quantity,
     unitPrice: event.amountCents,
     externalReference: externalRef,
-    backUrls: buildBackUrls(base, input.centerId, ticket.id),
+    backUrls: buildBackUrls(base, input.centerId, ticket.id, input.isGuest ? ticket.claimToken : null),
     notificationUrl: `${base}/api/webhooks/mercadopago`,
     autoReturn,
     payerEmail: input.payerEmail,

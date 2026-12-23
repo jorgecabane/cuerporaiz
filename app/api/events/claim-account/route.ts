@@ -13,6 +13,7 @@ const bodySchema = z.object({
 const statusByCode: Record<string, number> = {
   WEAK_PASSWORD: 400,
   INVALID_TOKEN: 404,
+  TOKEN_EXPIRED: 410,
   ALREADY_REGISTERED: 409,
 };
 
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
       {
         findTicketByClaimToken: async (t) => {
           const ticket = await eventTicketRepository.findByClaimToken(t);
-          return ticket ? { id: ticket.id, userId: ticket.userId } : null;
+          return ticket ? { id: ticket.id, userId: ticket.userId, createdAt: ticket.createdAt } : null;
         },
         findUserAuthById: async (userId) => {
           const summary = await userRepository.findAuthSummaryById(userId);
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
       const messages: Record<string, string> = {
         WEAK_PASSWORD: "La contraseña debe tener al menos 8 caracteres.",
         INVALID_TOKEN: "El enlace no es válido.",
+        TOKEN_EXPIRED: "Este enlace expiró. Usa «¿Olvidaste tu contraseña?» para crear tu contraseña.",
         ALREADY_REGISTERED: "Esta cuenta ya tiene contraseña. Inicia sesión.",
       };
       return NextResponse.json(
