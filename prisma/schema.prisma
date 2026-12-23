@@ -803,6 +803,9 @@ model EventTicket {
   // página de confirmación / pago por transferencia y al flujo de reclamar
   // cuenta. Null para tickets creados por usuarios autenticados.
   claimToken    String? @unique
+  // Cuándo se emitió el claimToken vigente: el reclamo vence 72 h después.
+  // Se renueva (junto con el token) en cada checkout guest.
+  claimTokenIssuedAt DateTime?
   orderId       String?
   // Transferencia bancaria (sólo cuando paymentMethod = TRANSFER)
   transferClaimedAt       DateTime?

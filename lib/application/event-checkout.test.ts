@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     setPendingAdditionReference: vi.fn(),
     incrementQuantity: vi.fn(),
     clearPendingAddition: vi.fn(),
+    setClaimToken: vi.fn(),
   },
   mercadopagoConfigRepository: {
     findByCenterId: vi.fn(),
@@ -88,6 +89,7 @@ function makeTicket(overrides: Partial<EventTicket> = {}): EventTicket {
     pendingAdditionQuantity: 0,
     pendingAdditionExternalReference: null,
     claimToken: null,
+    claimTokenIssuedAt: null,
     orderId: null,
     paidAt: null,
     createdAt: new Date(),
@@ -173,6 +175,74 @@ describe("createEventCheckout", () => {
         notificationUrl: "https://example.com/api/webhooks/mercadopago",
       })
     );
+  });
+
+  it("guest nuevo: el claimToken viaja sólo en la back_url de éxito", async () => {
+    mocks.eventTicketRepository.create.mockImplementation((data) =>
+      Promise.resolve(makeTicket({ claimToken: data.claimToken ?? null }))
+    );
+    await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: true });
+
+    const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
+    const token = mocks.eventTicketRepository.create.mock.calls[0][0].claimToken;
+    expect(token).toEqual(expect.any(String));
+    const success = new URL(backUrls.success).searchParams;
+    expect(success.get("token")).toBe(token);
+    expect(success.get("guest")).toBe("1");
+    expect(backUrls.failure).not.toContain("token=");
+    expect(backUrls.pending).not.toContain("token=");
+  });
+
+  it("guest con email que ya tenía usuario: el ticket guarda token pero la back_url no", async () => {
+    mocks.eventTicketRepository.create.mockImplementation((data) =>
+      Promise.resolve(makeTicket({ claimToken: data.claimToken ?? null }))
+    );
+    await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: false });
+
+    expect(mocks.eventTicketRepository.create.mock.calls[0][0].claimToken).toEqual(expect.any(String));
+    const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
+    const success = new URL(backUrls.success).searchParams;
+    expect(success.get("token")).toBeNull();
+    expect(success.get("guest")).toBe("1");
+  });
+
+  it("gratis guest nuevo → redirectTo con token; guest existente → sin token", async () => {
+    mocks.eventRepository.findById.mockResolvedValue(makeEvent({ amountCents: 0 }));
+    mocks.eventTicketRepository.create.mockImplementation((data) =>
+      Promise.resolve(makeTicket({ amountCents: 0, claimToken: data.claimToken ?? null }))
+    );
+    mocks.eventTicketRepository.updateStatus.mockImplementation((id) =>
+      Promise.resolve(makeTicket({ id, amountCents: 0, status: "PAID", claimToken: "tok-1" }))
+    );
+
+    const fresh = await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: true });
+    expect(fresh.success && fresh.redirectTo).toBe("/eventos/confirmacion/ticket-1?token=tok-1");
+
+    const existing = await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: false });
+    expect(existing.success && existing.redirectTo).toBe("/eventos/confirmacion/ticket-1");
+  });
+
+  it("guest con ticket PENDING reusado: rota el token (y su emisión)", async () => {
+    const existing = makeTicket({ id: "existing-1", claimToken: "viejo", claimTokenIssuedAt: new Date("2026-01-01") });
+    mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue(existing);
+    mocks.eventTicketRepository.resetPending.mockResolvedValue(existing);
+    mocks.eventTicketRepository.setClaimToken.mockImplementation((id, token) =>
+      Promise.resolve(makeTicket({ id, claimToken: token, claimTokenIssuedAt: new Date() }))
+    );
+
+    await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: true });
+
+    const [id, token] = mocks.eventTicketRepository.setClaimToken.mock.calls[0];
+    expect(id).toBe("existing-1");
+    expect(token).not.toBe("viejo");
+    const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
+    expect(new URL(backUrls.success).searchParams.get("token")).toBe(token);
+  });
+
+  it("autenticado: la back_url no lleva token", async () => {
+    await createEventCheckout(BASE_INPUT);
+    const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
+    expect(backUrls.success).not.toContain("token=");
   });
 
   it("evento gratuito: crea ticket PAID directamente, sin MP", async () => {

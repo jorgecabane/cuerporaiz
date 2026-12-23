@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle, Clock } from "lucide-react";
+import { CheckCircle, Clock, Mail } from "lucide-react";
 import {
   eventRepository,
   eventTicketRepository,
   userRepository,
 } from "@/lib/adapters/db";
 import { getCenterTimezone } from "@/lib/datetime/center-timezone";
-import { ClaimAccountForm } from "./ClaimAccountForm";
+import { ClaimAccountForm, ClaimExpiredNotice } from "./ClaimAccountForm";
+import { isClaimTokenExpired } from "@/lib/application/claim-guest-account";
 import { formatPriceOrFree } from "@/lib/domain/money";
 import { ensureEventAttendees } from "@/lib/application/ensure-event-attendees";
 import { entryLinksFor } from "@/lib/email/event-online";
@@ -26,6 +27,29 @@ function formatDateTime(date: Date, tz: string): string {
   });
 }
 
+/** Sin token no mostramos datos del ticket (el ticketId no es secreto). */
+function CheckEmailNotice() {
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-col items-center px-[var(--space-4)] py-[var(--space-16)] text-center">
+      <Mail className="size-14 text-[var(--color-primary)]" aria-hidden />
+      <h1 className="mt-[var(--space-5)] font-display text-3xl font-semibold text-[var(--color-primary)]">
+        ¡Gracias por tu compra!
+      </h1>
+      <p className="mt-[var(--space-2)] text-[var(--color-text-muted)]">
+        Revisa tu correo: te enviamos tu entrada (o te la enviaremos apenas se confirme el pago).
+        Si no tienes contraseña, puedes crearla desde «¿Olvidaste tu contraseña?» con ese mismo
+        correo.
+      </p>
+      <Link
+        href="/eventos"
+        className="mt-[var(--space-6)] text-sm font-medium text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:text-[var(--color-secondary)]"
+      >
+        Ver más eventos
+      </Link>
+    </main>
+  );
+}
+
 export default async function EventConfirmationPage({
   params,
   searchParams,
@@ -35,7 +59,8 @@ export default async function EventConfirmationPage({
 }) {
   const { ticketId } = await params;
   const { token } = await searchParams;
-  if (!token) notFound();
+  // Guest con email que ya tenía usuario: el token sólo va por correo.
+  if (!token) return <CheckEmailNotice />;
 
   const ticket = await eventTicketRepository.findByClaimToken(token);
   if (!ticket || ticket.id !== ticketId) notFound();
@@ -103,7 +128,11 @@ export default async function EventConfirmationPage({
 
       {showClaim && (
         <div className="mt-[var(--space-5)] w-full">
-          <ClaimAccountForm ticketId={ticket.id} token={token} email={user?.email ?? ""} />
+          {isClaimTokenExpired(ticket.claimTokenIssuedAt) ? (
+            <ClaimExpiredNotice />
+          ) : (
+            <ClaimAccountForm ticketId={ticket.id} token={token} email={user?.email ?? ""} />
+          )}
         </div>
       )}
 

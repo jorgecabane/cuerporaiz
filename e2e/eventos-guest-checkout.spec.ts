@@ -22,6 +22,7 @@ test.describe("Eventos — guest checkout público", () => {
   const emailPrefix = "guest-evt-e2e-";
   const guestEmail = `${emailPrefix}${runId}@e2e.test`;
   let freeEvent: { id: string; title: string } | null = null;
+  let secondFreeEvent: { id: string; title: string } | null = null;
 
   test.beforeAll(async () => {
     freeEvent = await seedEvent({
@@ -29,10 +30,16 @@ test.describe("Eventos — guest checkout público", () => {
       title: `E2E Guest Evento Gratis ${runId}`,
       amountCents: 0,
     });
+    secondFreeEvent = await seedEvent({
+      centerSlug: "e2e-test",
+      title: `E2E Guest Evento Gratis ${runId} B`,
+      amountCents: 0,
+    });
   });
 
   test.afterAll(async () => {
     if (freeEvent) await cleanupEventTickets(freeEvent.id);
+    if (secondFreeEvent) await cleanupEventTickets(secondFreeEvent.id);
     await cleanupTier1UsersByEmailPrefix(emailPrefix);
     await cleanupEvents(`E2E Guest Evento Gratis ${runId}`);
   });
@@ -85,5 +92,30 @@ test.describe("Eventos — guest checkout público", () => {
     await expect(page.getByText(/Ya tienes una cuenta con este correo/i)).toBeVisible({
       timeout: 10000,
     });
+  });
+
+  test("email de un guest previo sin reclamar → el token no llega al navegador", async ({ page }) => {
+    test.skip(!freeEvent || !secondFreeEvent, "Seed del evento no disponible (sin DB en este worker)");
+    if (!freeEvent || !secondFreeEvent) return;
+
+    const email = `${emailPrefix}prev-${runId}@e2e.test`;
+    const buy = (eventId: string) =>
+      page.request.post(`/api/events/${eventId}/checkout`, {
+        data: { name: "Guest Previo", email, phone: "+56 9 1111 2222", quantity: 1 },
+      });
+
+    // 1ª compra: crea el usuario → el token llega a su navegador.
+    const first = await (await buy(freeEvent.id)).json();
+    expect(first.redirectTo).toMatch(/\/eventos\/confirmacion\/[^?]+\?token=/);
+    expect(first.ticket?.claimToken).toBeUndefined();
+
+    // 2ª compra con el mismo email (cualquiera podría escribirlo): sin token.
+    const second = await (await buy(secondFreeEvent.id)).json();
+    expect(second.redirectTo).toMatch(/^\/eventos\/confirmacion\/[^?]+$/);
+    expect(second.ticket?.claimToken).toBeUndefined();
+
+    await page.goto(second.redirectTo);
+    await expect(page.getByText(/Revisa tu correo/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("button", { name: /Crear mi cuenta/i })).toHaveCount(0);
   });
 });

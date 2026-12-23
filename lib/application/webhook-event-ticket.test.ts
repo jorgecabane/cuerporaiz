@@ -47,6 +47,9 @@ vi.mock("@/lib/adapters/db", () => ({
   userRepository: mocks.userRepository,
 }));
 
+const sendSecurityAlert = vi.hoisted(() => vi.fn());
+vi.mock("./security-alerts", () => ({ sendSecurityAlert }));
+
 vi.mock("./notify-event-ticket-confirmation", () => ({
   notifyEventTicketConfirmation: mocks.notifyEventTicketConfirmation,
 }));
@@ -76,6 +79,7 @@ function makeTicket(overrides: Partial<EventTicket> = {}): EventTicket {
     pendingAdditionQuantity: 0,
     pendingAdditionExternalReference: null,
     claimToken: null,
+    claimTokenIssuedAt: null,
     orderId: null,
     paidAt: null,
     createdAt: new Date(),
@@ -125,6 +129,7 @@ describe("tryProcessEventTicketPayment", () => {
     });
 
     const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
       externalReference: "evt_initial",
       mpPaymentId: "mp-1",
       mpStatus: "approved",
@@ -158,6 +163,7 @@ describe("tryProcessEventTicketPayment", () => {
     });
 
     const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
       externalReference: "evt_addition",
       mpPaymentId: "mp-2",
       mpStatus: "approved",
@@ -177,6 +183,7 @@ describe("tryProcessEventTicketPayment", () => {
     });
 
     const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
       externalReference: "evt_initial",
       mpPaymentId: "mp-3",
       mpStatus: "rejected",
@@ -202,6 +209,7 @@ describe("tryProcessEventTicketPayment", () => {
     });
 
     const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
       externalReference: "evt_addition",
       mpPaymentId: "mp-4",
       mpStatus: "rejected",
@@ -223,6 +231,7 @@ describe("tryProcessEventTicketPayment", () => {
     });
 
     const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
       externalReference: "evt_initial",
       mpPaymentId: "mp-5",
       mpStatus: "pending",
@@ -239,6 +248,7 @@ describe("tryProcessEventTicketPayment", () => {
     mocks.eventTicketRepository.findByMpPaymentId.mockResolvedValue(null);
 
     const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
       externalReference: "evt_nope",
       mpPaymentId: "mp-6",
       mpStatus: "approved",
@@ -257,6 +267,7 @@ describe("tryProcessEventTicketPayment", () => {
     });
 
     const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
       externalReference: "",
       mpPaymentId: "mp-7",
       mpStatus: "approved",
@@ -275,6 +286,7 @@ describe("tryProcessEventTicketPayment", () => {
     mocks.eventTicketRepository.applyApprovedPayment.mockResolvedValue(null);
 
     const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
       externalReference: "evt_initial",
       mpPaymentId: "mp-8",
       mpStatus: "approved",
@@ -282,5 +294,43 @@ describe("tryProcessEventTicketPayment", () => {
 
     expect(handled).toBe(true);
     expect(mocks.notifyEventTicketConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("ticket de otro centro: alerta y no toca el ticket", async () => {
+    mocks.eventTicketRepository.findByExternalReference.mockResolvedValue({
+      ticket: makeTicket({ status: "PENDING" }),
+      isAddition: false,
+    });
+
+    const handled = await tryProcessEventTicketPayment({
+      centerId: "center-otro",
+      externalReference: "evt_initial",
+      mpPaymentId: "mp-9",
+      mpStatus: "approved",
+    });
+
+    expect(handled).toBe(true);
+    expect(sendSecurityAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "mp_center_mismatch" }));
+    expect(mocks.eventTicketRepository.applyApprovedPayment).not.toHaveBeenCalled();
+    expect(mocks.eventTicketRepository.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it("evento inexistente: no toca el ticket y no alerta como cruce de centros", async () => {
+    mocks.eventTicketRepository.findByExternalReference.mockResolvedValue({
+      ticket: makeTicket({ status: "PENDING" }),
+      isAddition: false,
+    });
+    mocks.eventRepository.findById.mockResolvedValue(null);
+
+    const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
+      externalReference: "evt_initial",
+      mpPaymentId: "mp-10",
+      mpStatus: "approved",
+    });
+
+    expect(handled).toBe(true);
+    expect(sendSecurityAlert).not.toHaveBeenCalled();
+    expect(mocks.eventTicketRepository.applyApprovedPayment).not.toHaveBeenCalled();
   });
 });

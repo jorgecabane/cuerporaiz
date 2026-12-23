@@ -36,6 +36,8 @@ export interface EventTicket {
   pendingAdditionExternalReference: string | null;
   /** Token de acceso público para compras guest (sin login). Null si autenticado. */
   claimToken: string | null;
+  /** Emisión del claimToken vigente (el reclamo vence 72 h después). */
+  claimTokenIssuedAt: Date | null;
   orderId: string | null;
   paidAt: Date | null;
   createdAt: Date;
