@@ -11,6 +11,8 @@ export async function FooterServer({ navItems }: { navItems?: NavItem[] }) {
   return (
     <Footer
       centerName={center.name}
+      logoUrl={config?.logoIncludesName ? (config.logoLightUrl ?? config.logoUrl) : null}
+      tagline={config?.footerTagline ?? null}
       navLinks={navLinks}
       contact={{
         email: config?.contactEmail ?? undefined,

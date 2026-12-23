@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { getPublicSiteBranding } from "@/lib/server/site-branding";
 
-const supportEmail =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "cuerporaiztrinidad@gmail.com";
+export async function generateMetadata(): Promise<Metadata> {
+  const { centerName } = await getPublicSiteBranding();
+  return {
+    title: `Soporte | ${centerName}`,
+    description:
+      `Cómo contactar al equipo de soporte de ${centerName}: horario de atención, tiempo de respuesta y canales de contacto.`,
+  };
+}
 
-export const metadata: Metadata = {
-  title: "Soporte | Cuerpo Raíz",
-  description:
-    "Cómo contactar al equipo de soporte de Cuerpo Raíz: horario de atención, tiempo de respuesta y canales de contacto.",
-};
-
-export default function SupportPage() {
+export default async function SupportPage() {
+  const { supportEmail } = await getPublicSiteBranding();
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 md:py-14">
       <header className="mb-8">
@@ -38,14 +40,16 @@ export default function SupportPage() {
         <section>
           <h2>Cómo contactarnos</h2>
           <ul>
-            <li>
-              <strong>Crear un caso de soporte / email</strong>: escríbenos
-              a{" "}
-              <a href={`mailto:${supportEmail}`}>{supportEmail}</a> con el
-              detalle de tu problema o consulta. Este correo es nuestro
-              canal único de soporte, tanto para abrir un caso como para
-              hacer seguimiento.
-            </li>
+            {supportEmail && (
+              <li>
+                <strong>Crear un caso de soporte / email</strong>: escríbenos
+                a{" "}
+                <a href={`mailto:${supportEmail}`}>{supportEmail}</a> con el
+                detalle de tu problema o consulta. Este correo es nuestro
+                canal único de soporte, tanto para abrir un caso como para
+                hacer seguimiento.
+              </li>
+            )}
             <li>
               <strong>Guías y documentación</strong>: consulta nuestra{" "}
               <a href="/ayuda/zoom">guía de integración con Zoom</a> para

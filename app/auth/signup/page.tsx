@@ -3,18 +3,19 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { SITE_NAME } from "@/lib/constants/copy";
+import { useBranding } from "@/components/providers/BrandingProvider";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { safeCallbackUrl } from "@/lib/domain/auth-redirect";
 
 function SignupForm() {
+  const { centerName } = useBranding();
   const router = useRouter();
   const callbackUrl = safeCallbackUrl(useSearchParams().get("callbackUrl"));
   const callbackQuery = callbackUrl === "/panel" ? "" : `callbackUrl=${encodeURIComponent(callbackUrl)}`;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const centerId = process.env.NEXT_PUBLIC_DEFAULT_CENTER_SLUG ?? "cuerporaiz";
+  const centerId = process.env.NEXT_PUBLIC_DEFAULT_CENTER_SLUG ?? "";
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -51,7 +52,7 @@ function SignupForm() {
     <div className="min-h-[80vh] flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-[var(--space-8)] shadow-[var(--shadow-md)]">
         <h1 className="font-display text-section text-[var(--color-primary)] mb-[var(--space-6)]">
-          Crear cuenta en {SITE_NAME}
+          Crear cuenta en {centerName}
         </h1>
 
         <GoogleSignInButton centerId={centerId} callbackUrl={callbackUrl} />

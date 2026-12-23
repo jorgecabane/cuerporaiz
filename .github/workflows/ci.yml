@@ -34,6 +34,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cuerporaiz_ci
       DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cuerporaiz_ci
       AUTH_SECRET: ci-only-test-secret-not-for-production-use-1234567890
+      CRON_SECRET: ci-only-cron-secret-not-for-production
       AUTH_URL: http://localhost:3000
       NEXTAUTH_URL: http://localhost:3000
       NEXT_PUBLIC_DEFAULT_CENTER_SLUG: e2e-test

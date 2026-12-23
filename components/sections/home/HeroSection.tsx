@@ -53,6 +53,8 @@ type HeroSectionProps = {
   imageUrl?: string;
   ctaText?: string;
   overlayEnabled?: boolean;
+  /** Color de las palabras en *cursiva* del título. Sin valor: mismo color del título. */
+  emphasisColor?: string;
 };
 
 export function HeroSection({
@@ -62,12 +64,13 @@ export function HeroSection({
   imageUrl,
   ctaText,
   overlayEnabled = true,
+  emphasisColor,
 }: HeroSectionProps) {
   const heroImage = imageUrl ?? DEFAULT_IMAGE;
-  const heroSubtitle = subtitle ?? "el camino de regreso a ti.";
+  const heroSubtitle = subtitle ?? "Clases presenciales y online.";
   const heroCta = ctaText ?? CTAS.comenzarPractica;
 
-  const heroTitle = title ?? "cuerpo,\n*respiración*\ny placer.";
+  const heroTitle = title ?? "Tu práctica,\n*a tu ritmo*.";
 
   const sectionRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
@@ -108,11 +111,14 @@ export function HeroSection({
           variants={fadePlain}
           className="mb-[var(--space-4)] block text-xs font-medium uppercase tracking-[0.22em] text-white/75"
         >
-          {eyebrow ?? "yoga con identidad"}
+          {eyebrow ?? "yoga"}
         </motion.span>
 
         {/* Headline — supports \n for line breaks and *text* for italic */}
-        <h1 className="text-hero font-display font-bold text-white">
+        <h1
+          className="text-hero font-display font-bold text-white"
+          style={emphasisColor ? ({ "--hero-emphasis": emphasisColor } as React.CSSProperties) : undefined}
+        >
           {heroTitle.split("\n").map((line, i) => (
             <motion.span key={i} variants={fadeUp} className="block">
               {parseLine(line)}

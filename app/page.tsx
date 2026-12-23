@@ -168,6 +168,7 @@ export default async function HomePage() {
                 eyebrow={siteConfig?.heroEyebrow ?? section.subtitle ?? undefined}
                 imageUrl={siteConfig?.heroImageUrl ?? undefined}
                 overlayEnabled={siteConfig?.heroOverlayEnabled ?? true}
+                emphasisColor={siteConfig?.heroEmphasisColor ?? undefined}
               />
             );
 
@@ -252,6 +253,7 @@ export default async function HomePage() {
                 title={section.title ?? undefined}
                 subtitle={section.subtitle ?? undefined}
                 images={aboutPage.images}
+                layout={section.layout ?? undefined}
               />
             ) : null;
 
@@ -279,6 +281,7 @@ export default async function HomePage() {
               <TestimoniosSection
                 key={section.id}
                 title={section.title ?? undefined}
+                background={section.background ?? undefined}
                 items={items.length > 0 ? items : undefined}
               />
             );
@@ -302,6 +305,8 @@ export default async function HomePage() {
                 subtitle={section.subtitle ?? undefined}
                 items={section.items.map((i) => ({ title: i.title, description: i.description, linkUrl: i.linkUrl }))}
                 whatsappUrl={siteConfig?.whatsappUrl ?? undefined}
+                background={section.background ?? undefined}
+                markUrl={siteConfig?.markUrl}
               />
             );
 

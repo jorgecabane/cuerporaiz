@@ -38,6 +38,19 @@ const HAS_TITLE_SECTIONS = new Set([
   "disciplines", "team", "testimonials", "cta", "faq", "gallery", "playlist", "newsletter",
 ]);
 
+/** Opciones de estilo por sección: se editan junto al título. "" = default del componente. */
+const STYLE_OPTIONS: Record<string, { field: "background" | "layout"; label: string; options: { value: string; label: string }[] }> = {
+  testimonials: { field: "background", label: "Fondo", options: [
+    { value: "", label: "Por defecto (primario)" }, { value: "primary", label: "Color primario" }, { value: "secondary", label: "Color secundario" },
+  ] },
+  cta: { field: "background", label: "Fondo", options: [
+    { value: "", label: "Por defecto (secundario)" }, { value: "primary", label: "Color primario" }, { value: "secondary", label: "Color secundario" },
+  ] },
+  gallery: { field: "layout", label: "Diseño", options: [
+    { value: "", label: "Grilla de 6 fotos (por defecto)" }, { value: "staggered", label: "3 fotos escalonadas" },
+  ] },
+};
+
 const INPUT_CLASS =
   "w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm text-[var(--color-text)]";
 
@@ -48,6 +61,8 @@ type Section = {
   sortOrder: number;
   title: string | null;
   subtitle: string | null;
+  background: string | null;
+  layout: string | null;
   items: unknown[];
 };
 
@@ -57,7 +72,7 @@ export default function SectionsManager({ siteConfig }: { siteConfig: SiteConfig
   const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
-  const [titleForm, setTitleForm] = useState({ title: "", subtitle: "" });
+  const [titleForm, setTitleForm] = useState({ title: "", subtitle: "", style: "" });
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -114,14 +129,18 @@ export default function SectionsManager({ siteConfig }: { siteConfig: SiteConfig
 
   function startEditTitle(section: Section) {
     setEditingTitleId(section.id);
+    const styleField = STYLE_OPTIONS[section.sectionKey]?.field;
     setTitleForm({
       title: section.title ?? "",
       subtitle: section.subtitle ?? "",
+      style: (styleField && section[styleField]) ?? "",
     });
   }
 
-  function saveTitle(sectionId: string) {
+  function saveTitle(sectionId: string, sectionKey: string) {
     setError(null);
+    const styleField = STYLE_OPTIONS[sectionKey]?.field;
+    const style = styleField ? { [styleField]: titleForm.style || null } : {};
     startTransition(async () => {
       const res = await fetch(`/api/panel/site-sections/${sectionId}`, {
         method: "PATCH",
@@ -129,6 +148,7 @@ export default function SectionsManager({ siteConfig }: { siteConfig: SiteConfig
         body: JSON.stringify({
           title: titleForm.title || null,
           subtitle: titleForm.subtitle || null,
+          ...style,
         }),
       });
       if (!res.ok) {
@@ -138,7 +158,7 @@ export default function SectionsManager({ siteConfig }: { siteConfig: SiteConfig
       setSections((prev) =>
         prev.map((s) =>
           s.id === sectionId
-            ? { ...s, title: titleForm.title || null, subtitle: titleForm.subtitle || null }
+            ? { ...s, title: titleForm.title || null, subtitle: titleForm.subtitle || null, ...style }
             : s
         )
       );
@@ -215,7 +235,7 @@ export default function SectionsManager({ siteConfig }: { siteConfig: SiteConfig
                 type="button"
                 onClick={() => startEditTitle(section)}
                 className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-primary)]"
-                title="Editar título y subtítulo"
+                title="Editar título, subtítulo y estilo"
               >
                 <Pencil size={14} />
               </button>
@@ -270,10 +290,27 @@ export default function SectionsManager({ siteConfig }: { siteConfig: SiteConfig
                   type="text"
                   value={titleForm.subtitle}
                   onChange={(e) => setTitleForm((f) => ({ ...f, subtitle: e.target.value }))}
-                  placeholder="Ej: Presencial — Vitacura"
+                  placeholder="Ej: Presencial — Providencia"
                   className={INPUT_CLASS}
                 />
               </div>
+              {STYLE_OPTIONS[section.sectionKey] && (
+                <div>
+                  <label htmlFor={`section-style-${section.id}`} className="block text-xs text-[var(--color-text-muted)] mb-1">
+                    {STYLE_OPTIONS[section.sectionKey]!.label}
+                  </label>
+                  <select
+                    id={`section-style-${section.id}`}
+                    value={titleForm.style}
+                    onChange={(e) => setTitleForm((f) => ({ ...f, style: e.target.value }))}
+                    className={INPUT_CLASS}
+                  >
+                    {STYLE_OPTIONS[section.sectionKey]!.options.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="flex gap-2 justify-end">
                 <button
                   type="button"
@@ -285,7 +322,7 @@ export default function SectionsManager({ siteConfig }: { siteConfig: SiteConfig
                 <button
                   type="button"
                   disabled={isPending}
-                  onClick={() => saveTitle(section.id)}
+                  onClick={() => saveTitle(section.id, section.sectionKey)}
                   className="text-xs font-medium text-white bg-[var(--color-primary)] px-3 py-1 rounded-[var(--radius-md)] disabled:opacity-50"
                 >
                   Guardar

@@ -197,7 +197,7 @@ export function AgendaSection({
         {subtitle !== null && (
           <AnimateIn>
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-[var(--color-secondary)]">
-              {subtitle ?? "Presencial — Vitacura"}
+              {subtitle ?? "Presencial"}
             </p>
           </AnimateIn>
         )}

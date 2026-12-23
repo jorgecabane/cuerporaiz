@@ -101,14 +101,18 @@ export function PanelShell({
   user,
   centerName,
   logoUrl = null,
+  logoIncludesName = false,
 }: {
   children: React.ReactNode;
   isAdmin: boolean;
   user: { name?: string | null; email: string; imageUrl?: string | null };
   centerName: string;
   logoUrl?: string | null;
+  /** El logo es un wordmark: se muestra solo, sin repetir el nombre en texto. */
+  logoIncludesName?: boolean;
 }) {
   const hasLogo = Boolean(logoUrl);
+  const wordmark = hasLogo && logoIncludesName;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -228,16 +232,16 @@ export function PanelShell({
               <SiteLogoMark
                 logoUrl={logoUrl}
                 centerName={centerName}
-                size={26}
-                className="hidden md:block"
+                size={wordmark ? 32 : 26}
+                className={wordmark ? "" : "hidden md:block"}
               />
             )}
-            <span>{centerName}</span>
+            {!wordmark && <span>{centerName}</span>}
           </Link>
         </div>
 
         {/* Logo centrado sólo en mobile (md:hidden) si hay logo */}
-        {hasLogo && logoUrl && (
+        {hasLogo && !wordmark && logoUrl && (
           <Link
             href="/"
             aria-label={`Ir al inicio de ${centerName}`}
