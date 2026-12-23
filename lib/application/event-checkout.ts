@@ -120,12 +120,19 @@ async function upsertTicket(input: {
       claimToken: input.claimToken,
     });
   }
-  // Ticket reusado de un guest: asegurar el claimToken si aún no lo tiene.
-  if (input.claimToken && !ticket.claimToken) {
+  // Ticket reusado en un checkout guest: rotar el token (y su emisión) para
+  // que el vencimiento cuente desde esta compra y el token anterior muera.
+  if (input.claimToken && ticket.claimToken !== input.claimToken) {
     const withToken = await eventTicketRepository.setClaimToken(ticket.id, input.claimToken);
     if (withToken) ticket = withToken;
   }
   return ticket;
+}
+
+/** Confirmación pública guest: con token sólo si el navegador puede recibirlo. */
+function guestConfirmationPath(ticketId: string, claimToken: string | null): string {
+  const path = `/eventos/confirmacion/${ticketId}`;
+  return claimToken ? `${path}?token=${encodeURIComponent(claimToken)}` : path;
 }
 
 /**
@@ -133,12 +140,6 @@ async function upsertTicket(input: {
  * nuevo, el `claimToken` (así sólo el navegador del comprador lo recibe).
  * Nunca se resuelve desde la DB por ticketId (el ticketId no es secreto).
  */
-/** Confirmación pública guest: con token sólo si el navegador puede recibirlo. */
-function guestConfirmationPath(ticketId: string, claimToken: string | null): string {
-  const path = `/eventos/confirmacion/${ticketId}`;
-  return claimToken ? `${path}?token=${encodeURIComponent(claimToken)}` : path;
-}
-
 function buildBackUrls(
   base: string,
   centerId: string,

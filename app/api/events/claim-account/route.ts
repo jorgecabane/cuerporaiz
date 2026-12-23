@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       {
         findTicketByClaimToken: async (t) => {
           const ticket = await eventTicketRepository.findByClaimToken(t);
-          return ticket ? { id: ticket.id, userId: ticket.userId, createdAt: ticket.createdAt } : null;
+          return ticket ? { id: ticket.id, userId: ticket.userId, claimTokenIssuedAt: ticket.claimTokenIssuedAt } : null;
         },
         findUserAuthById: async (userId) => {
           const summary = await userRepository.findAuthSummaryById(userId);

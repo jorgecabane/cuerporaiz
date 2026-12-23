@@ -36,8 +36,9 @@ function CheckEmailNotice() {
         ¡Gracias por tu compra!
       </h1>
       <p className="mt-[var(--space-2)] text-[var(--color-text-muted)]">
-        Revisa tu correo: te enviamos tu entrada (o te la enviaremos apenas se confirme el pago)
-        junto con el enlace para activar tu cuenta.
+        Revisa tu correo: te enviamos tu entrada (o te la enviaremos apenas se confirme el pago).
+        Si no tienes contraseña, puedes crearla desde «¿Olvidaste tu contraseña?» con ese mismo
+        correo.
       </p>
       <Link
         href="/eventos"
@@ -127,7 +128,7 @@ export default async function EventConfirmationPage({
 
       {showClaim && (
         <div className="mt-[var(--space-5)] w-full">
-          {isClaimTokenExpired(ticket.createdAt) ? (
+          {isClaimTokenExpired(ticket.claimTokenIssuedAt) ? (
             <ClaimExpiredNotice />
           ) : (
             <ClaimAccountForm ticketId={ticket.id} token={token} email={user?.email ?? ""} />

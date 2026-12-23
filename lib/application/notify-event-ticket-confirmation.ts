@@ -132,7 +132,7 @@ async function buildClaimUrl(
   loaded: EventTicket | null
 ): Promise<string | undefined> {
   const ticket = loaded ?? (await eventTicketRepository.findByEventAndUser(event.id, userId));
-  if (!ticket?.claimToken || isClaimTokenExpired(ticket.createdAt)) return undefined;
+  if (!ticket?.claimToken || isClaimTokenExpired(ticket.claimTokenIssuedAt)) return undefined;
   const auth = await userRepository.findAuthSummaryById(userId);
   if (!auth || auth.hasPassword || auth.emailVerified) return undefined;
   return `${getBaseUrl()}/eventos/confirmacion/${ticket.id}?token=${encodeURIComponent(ticket.claimToken)}`;

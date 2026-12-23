@@ -465,13 +465,17 @@ export async function tryProcessEventTicketPayment(args: {
   const { ticket, isAddition } = match;
   // Igual que C2 para Order: un pago de otro merchant nunca toca tickets ajenos.
   const event = await eventRepository.findById(ticket.eventId);
-  if (!event || event.centerId !== args.centerId) {
+  if (!event) {
+    console.error("[webhook event-ticket] evento no encontrado", { ticketId: ticket.id });
+    return true;
+  }
+  if (event.centerId !== args.centerId) {
     await sendSecurityAlert({
       kind: "mp_center_mismatch",
       severity: "CRITICAL",
       metadata: {
         ticketId: ticket.id,
-        eventCenterId: event?.centerId ?? null,
+        eventCenterId: event.centerId,
         resolvedCenterId: args.centerId,
         mpPaymentId: args.mpPaymentId,
       },

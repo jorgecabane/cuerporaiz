@@ -10,7 +10,7 @@ function makeDeps(overrides: Partial<ClaimGuestAccountDeps> = {}): ClaimGuestAcc
   return {
     findTicketByClaimToken: vi
       .fn()
-      .mockResolvedValue({ id: "ticket-1", userId: "user-1", createdAt: new Date() }),
+      .mockResolvedValue({ id: "ticket-1", userId: "user-1", claimTokenIssuedAt: new Date() }),
     findUserAuthById: vi.fn().mockResolvedValue({ hasPassword: false, emailVerified: false }),
     setPasswordAndVerify: vi.fn().mockResolvedValue(undefined),
     hashPassword: vi.fn().mockResolvedValue("hashed"),
@@ -49,7 +49,7 @@ describe("claimGuestAccount", () => {
 
   it("rechaza si el ticketId no coincide con el del token", async () => {
     const deps = makeDeps({
-      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "otro-ticket", userId: "user-1", createdAt: new Date() }),
+      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "otro-ticket", userId: "user-1", claimTokenIssuedAt: new Date() }),
     });
     const result = await claimGuestAccount(INPUT, deps);
     expect(result).toEqual({ success: false, code: "INVALID_TOKEN" });
@@ -73,9 +73,9 @@ describe("claimGuestAccount", () => {
   });
 
   it("token vencido (>72 h desde el ticket) → TOKEN_EXPIRED sin tocar la cuenta", async () => {
-    const createdAt = new Date(Date.now() - CLAIM_TOKEN_TTL_MS - 60_000);
+    const issuedAt = new Date(Date.now() - CLAIM_TOKEN_TTL_MS - 60_000);
     const deps = makeDeps({
-      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "ticket-1", userId: "user-1", createdAt }),
+      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "ticket-1", userId: "user-1", claimTokenIssuedAt: issuedAt }),
     });
     const result = await claimGuestAccount(INPUT, deps);
     expect(result).toEqual({ success: false, code: "TOKEN_EXPIRED" });
@@ -83,9 +83,9 @@ describe("claimGuestAccount", () => {
   });
 
   it("token dentro de las 72 h → reclama la cuenta", async () => {
-    const createdAt = new Date(Date.now() - CLAIM_TOKEN_TTL_MS + 60_000);
+    const issuedAt = new Date(Date.now() - CLAIM_TOKEN_TTL_MS + 60_000);
     const deps = makeDeps({
-      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "ticket-1", userId: "user-1", createdAt }),
+      findTicketByClaimToken: vi.fn().mockResolvedValue({ id: "ticket-1", userId: "user-1", claimTokenIssuedAt: issuedAt }),
     });
     const result = await claimGuestAccount(INPUT, deps);
     expect(result).toEqual({ success: true });
@@ -98,6 +98,10 @@ describe("isClaimTokenExpired", () => {
 
   it("vigente justo a las 72 h", () => {
     expect(isClaimTokenExpired(new Date(now.getTime() - CLAIM_TOKEN_TTL_MS), now)).toBe(false);
+  });
+
+  it("sin fecha de emisión (token previo a la columna) → vencido", () => {
+    expect(isClaimTokenExpired(null, now)).toBe(true);
   });
 
   it("vencido pasado las 72 h", () => {

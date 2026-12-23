@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     setPendingAdditionReference: vi.fn(),
     incrementQuantity: vi.fn(),
     clearPendingAddition: vi.fn(),
+    setClaimToken: vi.fn(),
   },
   mercadopagoConfigRepository: {
     findByCenterId: vi.fn(),
@@ -88,6 +89,7 @@ function makeTicket(overrides: Partial<EventTicket> = {}): EventTicket {
     pendingAdditionQuantity: 0,
     pendingAdditionExternalReference: null,
     claimToken: null,
+    claimTokenIssuedAt: null,
     orderId: null,
     paidAt: null,
     createdAt: new Date(),
@@ -218,6 +220,23 @@ describe("createEventCheckout", () => {
 
     const existing = await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: false });
     expect(existing.success && existing.redirectTo).toBe("/eventos/confirmacion/ticket-1");
+  });
+
+  it("guest con ticket PENDING reusado: rota el token (y su emisión)", async () => {
+    const existing = makeTicket({ id: "existing-1", claimToken: "viejo", claimTokenIssuedAt: new Date("2026-01-01") });
+    mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue(existing);
+    mocks.eventTicketRepository.resetPending.mockResolvedValue(existing);
+    mocks.eventTicketRepository.setClaimToken.mockImplementation((id, token) =>
+      Promise.resolve(makeTicket({ id, claimToken: token, claimTokenIssuedAt: new Date() }))
+    );
+
+    await createEventCheckout({ ...BASE_INPUT, isGuest: true, guestIsNew: true });
+
+    const [id, token] = mocks.eventTicketRepository.setClaimToken.mock.calls[0];
+    expect(id).toBe("existing-1");
+    expect(token).not.toBe("viejo");
+    const { backUrls } = mocks.mercadoPagoPaymentAdapter.createPreference.mock.calls[0][0];
+    expect(new URL(backUrls.success).searchParams.get("token")).toBe(token);
   });
 
   it("autenticado: la back_url no lleva token", async () => {

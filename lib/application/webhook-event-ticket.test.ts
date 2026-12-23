@@ -79,6 +79,7 @@ function makeTicket(overrides: Partial<EventTicket> = {}): EventTicket {
     pendingAdditionQuantity: 0,
     pendingAdditionExternalReference: null,
     claimToken: null,
+    claimTokenIssuedAt: null,
     orderId: null,
     paidAt: null,
     createdAt: new Date(),
@@ -312,5 +313,24 @@ describe("tryProcessEventTicketPayment", () => {
     expect(sendSecurityAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "mp_center_mismatch" }));
     expect(mocks.eventTicketRepository.applyApprovedPayment).not.toHaveBeenCalled();
     expect(mocks.eventTicketRepository.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it("evento inexistente: no toca el ticket y no alerta como cruce de centros", async () => {
+    mocks.eventTicketRepository.findByExternalReference.mockResolvedValue({
+      ticket: makeTicket({ status: "PENDING" }),
+      isAddition: false,
+    });
+    mocks.eventRepository.findById.mockResolvedValue(null);
+
+    const handled = await tryProcessEventTicketPayment({
+      centerId: "center-1",
+      externalReference: "evt_initial",
+      mpPaymentId: "mp-10",
+      mpStatus: "approved",
+    });
+
+    expect(handled).toBe(true);
+    expect(sendSecurityAlert).not.toHaveBeenCalled();
+    expect(mocks.eventTicketRepository.applyApprovedPayment).not.toHaveBeenCalled();
   });
 });

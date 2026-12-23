@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 
@@ -21,12 +20,9 @@ export function ClaimExpiredNotice() {
       <p className="mt-1 text-sm text-[var(--color-text-muted)]">
         Igual puedes crear tu contraseña desde «¿Olvidaste tu contraseña?» con el mismo correo.
       </p>
-      <Link
-        href="/auth/forgot-password"
-        className="mt-[var(--space-4)] inline-flex min-h-[44px] items-center justify-center font-medium text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:text-[var(--color-secondary)]"
-      >
+      <Button href="/auth/forgot-password" variant="ghost" className="mt-[var(--space-4)]">
         ¿Olvidaste tu contraseña?
-      </Link>
+      </Button>
     </div>
   );
 }

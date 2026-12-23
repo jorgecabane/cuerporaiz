@@ -85,7 +85,7 @@ describe("notifyEventTicketConfirmation", () => {
     const buyerEmail = () => mocks.send.mock.calls[0][0] as unknown as { html: string; text: string };
 
     it("guest sin reclamar: el correo trae el link a la confirmación con token", async () => {
-      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", createdAt: new Date() });
+      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", claimTokenIssuedAt: new Date() });
       await send();
       expect(buyerEmail().html).toContain("/eventos/confirmacion/t1?token=tok-abc");
       expect(buyerEmail().text).toContain("/eventos/confirmacion/t1?token=tok-abc");
@@ -96,14 +96,14 @@ describe("notifyEventTicketConfirmation", () => {
       expect(buyerEmail().html).not.toContain("Activar mi cuenta");
 
       mocks.send.mockClear();
-      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", createdAt: new Date() });
+      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", claimTokenIssuedAt: new Date() });
       mocks.userRepository.findAuthSummaryById.mockResolvedValue({ hasPassword: true, emailVerified: true });
       await send();
       expect(buyerEmail().html).not.toContain("token=");
 
       mocks.send.mockClear();
       mocks.userRepository.findAuthSummaryById.mockResolvedValue({ hasPassword: false, emailVerified: false });
-      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", createdAt: new Date(Date.now() - 73 * 3600 * 1000) });
+      mocks.eventTicketRepository.findByEventAndUser.mockResolvedValue({ id: "t1", claimToken: "tok-abc", claimTokenIssuedAt: new Date(Date.now() - 73 * 3600 * 1000) });
       await send();
       expect(buyerEmail().html).not.toContain("token=");
     });
