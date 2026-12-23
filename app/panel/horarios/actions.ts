@@ -366,7 +366,7 @@ export async function batchCancelLiveClasses(ids: string[]): Promise<BatchCancel
 
   const [cancelledCount, affectedReservations] = await Promise.all([
     liveClassRepository.updateManyByIds(ids, centerId, { status: "CANCELLED" }),
-    reservationRepository.findActiveByLiveClassIds(ids),
+    reservationRepository.findActiveByLiveClassIds(ids, centerId),
   ]);
 
   if (affectedReservations.length === 0) {
@@ -375,7 +375,7 @@ export async function batchCancelLiveClasses(ids: string[]): Promise<BatchCancel
     return { cancelledCount, notifiedCount: 0 };
   }
 
-  await reservationRepository.cancelActiveByLiveClassIds(ids);
+  await reservationRepository.cancelActiveByLiveClassIds(ids, centerId);
 
   const userIds = [...new Set(affectedReservations.map((r) => r.userId))];
   const classIds = [...new Set(affectedReservations.map((r) => r.liveClassId))];
@@ -680,6 +680,7 @@ export async function previewCancelScope(
 
   const reservations = await reservationRepository.findActiveByLiveClassIds(
     [...futureClassIds],
+    centerId,
   );
   const willEmailUsers = new Set(reservations.map((r) => r.userId));
   return { classCount: targets.length, willEmailCount: willEmailUsers.size };

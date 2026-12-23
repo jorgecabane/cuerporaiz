@@ -16,6 +16,7 @@ export async function continueWithMercadoPago(orderId: string): Promise<{ error?
   const nameParts = (session.user.name ?? "").trim().split(/\s+/);
   const result = await createMpPreferenceForOrder({
     orderId,
+    userId: session.user.id,
     baseUrl,
     payerEmail: session.user.email ?? undefined,
     payerFirstName: nameParts[0] || undefined,

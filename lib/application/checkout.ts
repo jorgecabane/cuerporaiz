@@ -76,6 +76,7 @@ export async function createCheckoutUseCase(
 
   return await createMpPreferenceForOrder({
     orderId: orderRes.orderId,
+    userId: input.userId,
     baseUrl: input.baseUrl,
     payerEmail: input.payerEmail,
     payerFirstName: input.payerFirstName,
@@ -127,6 +128,8 @@ export async function createPendingOrderForPlan(
 
 export interface CreateMpPreferenceInput {
   orderId: string;
+  /** Dueño de la orden: nadie más puede generar el pago (ni con las credenciales MP de otro centro). */
+  userId: string;
   baseUrl: string;
   payerEmail?: string;
   payerFirstName?: string;
@@ -142,7 +145,7 @@ export async function createMpPreferenceForOrder(
   input: CreateMpPreferenceInput,
 ): Promise<CreateCheckoutResult> {
   const order = await orderRepository.findById(input.orderId);
-  if (!order) return { success: false, error: "Orden no encontrada" };
+  if (!order || order.userId !== input.userId) return { success: false, error: "Orden no encontrada" };
   if (order.status !== "PENDING") {
     return { success: false, error: "Esta orden ya no admite pago" };
   }
@@ -314,6 +317,7 @@ export async function processWebhookUseCase(
   // Si no hay Order, puede ser un pago de EventTicket. Caemos al fallback.
   if (!order) {
     const ticketHandled = await tryProcessEventTicketPayment({
+      centerId,
       externalReference: payment.externalReference ?? "",
       mpPaymentId: payment.id,
       mpStatus: payment.status,
@@ -438,6 +442,8 @@ async function enrichOrderForAlert(order: { id: string; userId: string; planId: 
  * Exportado para testing — no debería usarse fuera del webhook.
  */
 export async function tryProcessEventTicketPayment(args: {
+  /** Centro resuelto desde el mpUserId del webhook: el ticket debe ser de ese centro. */
+  centerId: string;
   externalReference: string;
   mpPaymentId: string;
   mpStatus: string;
@@ -457,6 +463,21 @@ export async function tryProcessEventTicketPayment(args: {
   if (!match) return false;
 
   const { ticket, isAddition } = match;
+  // Igual que C2 para Order: un pago de otro merchant nunca toca tickets ajenos.
+  const event = await eventRepository.findById(ticket.eventId);
+  if (!event || event.centerId !== args.centerId) {
+    await sendSecurityAlert({
+      kind: "mp_center_mismatch",
+      severity: "CRITICAL",
+      metadata: {
+        ticketId: ticket.id,
+        eventCenterId: event?.centerId ?? null,
+        resolvedCenterId: args.centerId,
+        mpPaymentId: args.mpPaymentId,
+      },
+    });
+    return true;
+  }
   const status = ORDER_STATUS_BY_MP[args.mpStatus] ?? "PENDING";
 
   if (status === "APPROVED") {
@@ -465,22 +486,19 @@ export async function tryProcessEventTicketPayment(args: {
       isAddition,
     });
     if (result) {
-      const event = await eventRepository.findById(result.ticket.eventId);
-      if (event) {
-        const { notifyEventTicketConfirmation } = await import("./notify-event-ticket-confirmation");
-        const totalQuantity = result.ticket.quantity;
-        const addedQuantity = isAddition ? result.addedQuantity : totalQuantity;
-        notifyEventTicketConfirmation({
-          eventId: event.id,
-          userId: result.ticket.userId,
-          centerId: event.centerId,
-          amountCents: result.ticket.amountCents,
-          currency: result.ticket.currency,
-          quantity: totalQuantity,
-          kind: isAddition ? "addition" : "purchase",
-          addedQuantity,
-        }).catch((err) => console.error("[webhook event ticket] confirm email", err));
-      }
+      const { notifyEventTicketConfirmation } = await import("./notify-event-ticket-confirmation");
+      const totalQuantity = result.ticket.quantity;
+      const addedQuantity = isAddition ? result.addedQuantity : totalQuantity;
+      notifyEventTicketConfirmation({
+        eventId: event.id,
+        userId: result.ticket.userId,
+        centerId: event.centerId,
+        amountCents: result.ticket.amountCents,
+        currency: result.ticket.currency,
+        quantity: totalQuantity,
+        kind: isAddition ? "addition" : "purchase",
+        addedQuantity,
+      }).catch((err) => console.error("[webhook event ticket] confirm email", err));
     }
     return true;
   }

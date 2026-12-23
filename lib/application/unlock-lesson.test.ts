@@ -126,6 +126,9 @@ function makeDeps() {
       delete: vi.fn(),
       reorder: vi.fn(),
     },
+    categoryRepo: {
+      findById: vi.fn().mockResolvedValue({ id: "cat-1", centerId: "center-1" }),
+    },
     unlockRepo: {
       findByUserId: vi.fn(),
       findByUserIdAndCenterId: vi.fn(),
@@ -314,6 +317,18 @@ describe("unlockLessonUseCase", () => {
 
     expect(result.success).toBe(false);
     expect(result.code).toBe("ALREADY_UNLOCKED");
+  });
+
+  it("rechaza una lección de otro centro sin desbloquear", async () => {
+    deps.lessonRepo.findById.mockResolvedValue(makeLesson());
+    deps.practiceRepo.findById.mockResolvedValue(makePractice());
+    deps.categoryRepo.findById.mockResolvedValue({ id: "cat-1", centerId: "center-otro" });
+
+    const result = await unlockLessonUseCase("user-1", "center-1", "lesson-1", deps);
+
+    expect(result.code).toBe("LESSON_NOT_FOUND");
+    expect(deps.userPlanRepo.findActiveByUserAndCenter).not.toHaveBeenCalled();
+    expect(deps.unlockRepo.create).not.toHaveBeenCalled();
   });
 
   it("rechaza si lección no existe", async () => {
