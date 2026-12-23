@@ -101,9 +101,10 @@ export default function BrandingForm({ config }: BrandingFormProps) {
           <label htmlFor="branding-heroTitle" className={labelCls}>
             Título
           </label>
-          <input
+          <textarea
             id="branding-heroTitle"
             name="heroTitle"
+            rows={3}
             defaultValue={config?.heroTitle ?? ""}
             className={inputCls}
           />
@@ -225,10 +226,10 @@ export default function BrandingForm({ config }: BrandingFormProps) {
         <label htmlFor="branding-footerTagline" className={labelCls}>
           Frase del pie de página (opcional)
         </label>
-        <input
+        <textarea
           id="branding-footerTagline"
           name="footerTagline"
-          type="text"
+          rows={2}
           maxLength={160}
           defaultValue={config?.footerTagline ?? ""}
           placeholder="Ej: me siento a mirar."

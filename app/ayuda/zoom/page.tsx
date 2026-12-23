@@ -107,10 +107,12 @@ export default async function ZoomHelpPage() {
 
         <section>
           <h2>5. Soporte</h2>
-          <p>
-            Si tienes problemas con la integración, escríbenos a{" "}
-            <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
-          </p>
+          {supportEmail && (
+            <p>
+              Si tienes problemas con la integración, escríbenos a{" "}
+              <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
+            </p>
+          )}
         </section>
       </div>
     </div>

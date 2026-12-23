@@ -63,7 +63,7 @@ export default async function TermsPage() {
         <section id="aceptacion" className="scroll-mt-24">
           <h2>1. Aceptación de estos términos</h2>
           <p>
-            Estos Términos de Uso regulan el acceso y uso de la plataforma
+            Estos Términos de Uso regulan el acceso y uso de la plataforma{" "}
             {centerName} (el &quot;Servicio&quot;), operada por {centerName}.
             Al crear una cuenta o usar el Servicio, aceptas estos términos.
             Si no estás de acuerdo, no debes usar el Servicio.
@@ -134,7 +134,7 @@ export default async function TermsPage() {
           <p>
             El Servicio permite conectar cuentas de terceros —como Zoom o
             Google Meet— para generar enlaces de videollamada asociados a
-            clases en línea. Al conectar una integración, autorizas a
+            clases en línea. Al conectar una integración, autorizas a{" "}
             {centerName} a acceder a la cuenta del proveedor con el alcance
             (scope) mínimo necesario para crear y administrar esas
             reuniones. Puedes desconectar cualquier integración en
@@ -147,7 +147,7 @@ export default async function TermsPage() {
         <section id="propiedad" className="scroll-mt-24">
           <h2>7. Propiedad intelectual</h2>
           <p>
-            El software, diseño y marca de {centerName} son propiedad de
+            El software, diseño y marca de {centerName} son propiedad de{" "}
             {centerName}. El contenido que cada centro carga (horarios,
             descripciones, imágenes) sigue siendo propiedad del centro
             correspondiente.
@@ -195,10 +195,12 @@ export default async function TermsPage() {
 
         <section id="contacto" className="scroll-mt-24">
           <h2>12. Contacto</h2>
-          <p>
-            Si tienes preguntas sobre estos Términos de Uso, escríbenos a{" "}
-            <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
-          </p>
+          {supportEmail && (
+            <p>
+              Si tienes preguntas sobre estos Términos de Uso, escríbenos a{" "}
+              <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
+            </p>
+          )}
         </section>
       </div>
     </div>

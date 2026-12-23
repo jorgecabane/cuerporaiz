@@ -164,10 +164,12 @@ export default async function PrivacyPage() {
 
         <section id="contacto" className="scroll-mt-24">
           <h2>10. Contacto</h2>
-          <p>
-            Si tienes preguntas sobre privacidad, escríbenos a{" "}
-            <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
-          </p>
+          {supportEmail && (
+            <p>
+              Si tienes preguntas sobre privacidad, escríbenos a{" "}
+              <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
+            </p>
+          )}
         </section>
       </div>
     </div>

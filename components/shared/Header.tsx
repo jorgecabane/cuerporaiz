@@ -62,7 +62,7 @@ export function Header({ navLinks }: HeaderProps = {}) {
   }, [isOpen]);
 
   const solid = isPublicShellRoute || isScrolled || isOpen;
-  const shownLogo = !solid && logoLightUrl ? logoLightUrl : logoUrl;
+  const shownLogo = (!solid && logoLightUrl) || logoUrl || logoLightUrl;
 
   return (
     <>

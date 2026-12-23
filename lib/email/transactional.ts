@@ -539,14 +539,14 @@ export function buildTransferRejectedEmail(data: TransferRejectedData): SendEmai
       <p style="margin:0;font-size:13px;color:#8A8782;text-transform:uppercase;letter-spacing:0.05em;">Motivo</p>
       <p style="margin:4px 0 0;font-size:14px;">"${safeReason}"</p>
     </div>
-    <p>Si fue un error, comunicate con el centro: <a href="mailto:${data.contactEmail}" style="color:${branding.colorPrimary};">${data.contactEmail}</a>. También puedes intentar comprar de nuevo:</p>
+    <p>Si fue un error, comunícate con el centro${data.contactEmail ? `: <a href="mailto:${data.contactEmail}" style="color:${branding.colorPrimary};">${data.contactEmail}</a>` : ""}. También puedes intentar comprar de nuevo:</p>
     <p style="text-align:center;margin:24px 0;"><a href="${data.tiendaUrl}" style="${cta}">Volver a la tienda</a></p>`;
   const html = emailBaseLayout({ body, branding });
   const text = [
     `Hola ${data.userName},`,
     `${branding.centerName} rechazó tu transferencia para ${data.itemName} (${data.amountFormatted}).`,
     `Motivo: "${safeReason}"`,
-    `Contacto: ${data.contactEmail}`,
+    ...(data.contactEmail ? [`Contacto: ${data.contactEmail}`] : []),
     `Volver a la tienda: ${data.tiendaUrl}`,
   ].join("\n");
   return {
