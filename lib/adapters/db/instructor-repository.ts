@@ -1,5 +1,6 @@
 import type { IInstructorRepository, Instructor, CreateInstructorInput, UpdateInstructorInput } from "@/lib/ports";
 import { randomBytes } from "crypto";
+import { isAdminRole } from "@/lib/domain/role";
 import { prisma } from "./prisma";
 
 function toDomain(
@@ -37,7 +38,10 @@ export const instructorRepository: IInstructorRepository = {
   },
 
   async create(centerId, data) {
-    const existing = await prisma.user.findUnique({ where: { email: data.email } });
+    const existing = await prisma.user.findUnique({
+      where: { centerId_email: { centerId, email: data.email } },
+      include: { memberships: { where: { centerId } } },
+    });
 
     if (existing) {
       const updatedUser = await prisma.user.update({
@@ -47,9 +51,13 @@ export const instructorRepository: IInstructorRepository = {
           ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl && data.imageUrl !== "" ? data.imageUrl : null }),
         },
       });
-      const role = await prisma.userCenterRole.create({
-        data: { userId: existing.id, centerId, role: "INSTRUCTOR" },
-        include: { user: true },
+      // Ya tiene cuenta en este centro: su membresía pasa a INSTRUCTOR
+      // (un administrador conserva su rol; no lo degradamos).
+      const current = existing.memberships[0];
+      const role = await prisma.userCenterRole.upsert({
+        where: { userId_centerId: { userId: existing.id, centerId } },
+        create: { userId: existing.id, centerId, role: "INSTRUCTOR" },
+        update: current && isAdminRole(current.role) ? {} : { role: "INSTRUCTOR" },
       });
       return toDomain(role, updatedUser);
     }
@@ -57,6 +65,7 @@ export const instructorRepository: IInstructorRepository = {
     const passwordHash = randomBytes(32).toString("hex");
     const newUser = await prisma.user.create({
       data: {
+        centerId,
         email: data.email,
         name: data.name,
         passwordHash,

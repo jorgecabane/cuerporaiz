@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 
 export default function ForgotPasswordPage() {
-  const centerId = process.env.NEXT_PUBLIC_DEFAULT_CENTER_SLUG ?? "";
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -18,7 +17,7 @@ export default function ForgotPasswordPage() {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ centerId, email }),
+        body: JSON.stringify({ email }),
       });
       if (res.status === 429) {
         setError("Demasiados intentos. Espera unos minutos.");

@@ -34,7 +34,9 @@ describe("resolveGuestUser", () => {
     const result = await resolveGuestUser(INPUT);
 
     expect(result).toEqual({ ok: true, userId: "user-new", isNew: true });
+    expect(mocks.userRepository.findAuthSummaryByEmail).toHaveBeenCalledWith("center-1", "camila@correo.cl");
     expect(mocks.userRepository.create).toHaveBeenCalledWith({
+      centerId: "center-1",
       email: "camila@correo.cl",
       passwordHash: "",
       name: "Camila Rojas",

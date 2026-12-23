@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { authService } from "@/lib/adapters/auth";
-import { userRepository, centerRepository, authTokenRepository } from "@/lib/adapters/db";
+import { userRepository, authTokenRepository } from "@/lib/adapters/db";
 import { signupBodySchema } from "@/lib/dto/auth-dto";
 import { DEFAULT_SIGNUP_ROLE } from "@/lib/domain/role";
 import { sendEmailSafe } from "@/lib/application/send-email";
@@ -8,6 +8,7 @@ import { buildWelcomeStudentEmail } from "@/lib/email";
 import { requestEmailVerification } from "@/lib/application/request-email-verification";
 import { buildEmailVerificationEmail } from "@/lib/email/auth";
 import { getEmailBranding } from "@/lib/email/branding";
+import { getDefaultCenter } from "@/lib/server/default-center";
 
 export async function POST(request: Request) {
   try {
@@ -19,9 +20,10 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const { email, password, name, centerId: centerIdOrSlug } = parsed.data;
+    const { email, password, name } = parsed.data;
 
-    const center = await centerRepository.findBySlug(centerIdOrSlug) ?? await centerRepository.findById(centerIdOrSlug);
+    // Una cuenta por centro: la cuenta se crea en el centro del deployment.
+    const center = await getDefaultCenter();
     if (!center) {
       return NextResponse.json(
         { code: "CENTER_NOT_FOUND", message: "Centro no encontrado" },
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const existing = await userRepository.findByEmail(email);
+    const existing = await userRepository.findByEmail(center.id, email);
     if (existing) {
       return NextResponse.json(
         { code: "EMAIL_IN_USE", message: "Ya existe una cuenta con ese email" },
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await authService.hashPassword(password);
-    const user = await userRepository.create({ email, passwordHash, name });
+    const user = await userRepository.create({ centerId: center.id, email, passwordHash, name });
     await userRepository.addRole(user.id, center.id, DEFAULT_SIGNUP_ROLE);
 
     const baseUrl = new URL(request.url).origin;

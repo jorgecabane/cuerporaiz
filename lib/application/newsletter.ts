@@ -23,7 +23,7 @@ export async function unsubscribeFromNewsletter(centerId: string, rawEmail: stri
 }
 
 async function setStudentBlogPreference(centerId: string, email: string, enabled: boolean) {
-  const user = await userRepository.findByEmail(email);
+  const user = await userRepository.findByEmail(centerId, email);
   if (!user) return;
   const membership = await userRepository.findMembership(user.id, centerId);
   if (!membership) return;

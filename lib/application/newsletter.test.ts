@@ -24,6 +24,7 @@ describe("newsletter use cases", () => {
     mocks.userRepository.findMembership.mockResolvedValue({ role: "STUDENT", isLegacyClient: false });
     await unsubscribeFromNewsletter("c1", "ana@correo.cl");
     expect(mocks.newsletterSubscriberRepository.unsubscribe).toHaveBeenCalledWith("c1", "ana@correo.cl");
+    expect(mocks.userRepository.findByEmail).toHaveBeenCalledWith("c1", "ana@correo.cl");
     expect(mocks.emailPreferenceRepository.upsert).toHaveBeenCalledWith({ userId: "u1", centerId: "c1", blogPublished: false });
 
     await subscribeToNewsletter("c1", "ana@correo.cl");

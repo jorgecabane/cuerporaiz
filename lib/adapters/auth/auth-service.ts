@@ -21,7 +21,7 @@ export const authService: IAuthService = {
     password: string,
     centerId: CenterId
   ): Promise<AuthResult> {
-    const user = await userRepository.findByEmail(email);
+    const user = await userRepository.findByEmail(centerId, email);
     if (!user) {
       throw new Error("INVALID_CREDENTIALS");
     }

@@ -2,7 +2,6 @@ import { z } from "zod";
 
 export const forgotPasswordSchema = z.object({
   email: z.string().email("Email inválido"),
-  centerId: z.string().min(1, "Centro requerido"),
 });
 export type ForgotPasswordBody = z.infer<typeof forgotPasswordSchema>;
 

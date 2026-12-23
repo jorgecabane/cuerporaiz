@@ -3,6 +3,8 @@ import type { CenterId } from "@/lib/domain/user";
 import type { Role } from "@/lib/domain/role";
 
 export interface CreateUserInput {
+  /** Centro dueño de la cuenta (una cuenta por centro). */
+  centerId: CenterId;
   email: string;
   passwordHash: string;
   name?: string | null;
@@ -33,9 +35,10 @@ export interface UserMembership {
 
 export interface IUserRepository {
   create(data: CreateUserInput): Promise<User>;
-  findByEmail(email: string): Promise<User | null>;
-  /** Resumen de auth por email para resolver compras guest. Null si no existe. */
-  findAuthSummaryByEmail(email: string): Promise<UserAuthSummary | null>;
+  /** Cuenta del email en ese centro (el mismo email puede existir en otros centros). */
+  findByEmail(centerId: CenterId, email: string): Promise<User | null>;
+  /** Resumen de auth por email (en el centro) para resolver compras guest. Null si no existe. */
+  findAuthSummaryByEmail(centerId: CenterId, email: string): Promise<UserAuthSummary | null>;
   /** Resumen de auth por id (usado al reclamar una cuenta guest). */
   findAuthSummaryById(userId: string): Promise<UserAuthSummary | null>;
   /** Completa nombre/teléfono de un usuario guest sin pisar valores existentes. */

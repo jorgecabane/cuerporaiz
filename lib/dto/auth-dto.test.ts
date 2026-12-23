@@ -7,7 +7,6 @@ describe("auth-dto schemas", () => {
     const parsed = signupBodySchema.parse({
       email: "a@b.com",
       password: "12345678",
-      centerId: "center",
     });
     expect(parsed.email).toBe("a@b.com");
     expect("role" in parsed).toBe(false);
@@ -17,9 +16,8 @@ describe("auth-dto schemas", () => {
     const parsed = signupBodySchema.parse({
       email: "a@b.com",
       password: "12345678",
-      centerId: "center",
       role: "ADMINISTRATOR",
-    } as unknown as { email: string; password: string; centerId: string });
+    } as unknown as { email: string; password: string });
     expect("role" in parsed).toBe(false);
   });
 });

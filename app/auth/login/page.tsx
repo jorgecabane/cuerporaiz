@@ -17,10 +17,6 @@ function LoginForm() {
   const isRegistered = searchParams.get("registered") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const centerId =
-    searchParams.get("center") ??
-    process.env.NEXT_PUBLIC_DEFAULT_CENTER_SLUG ??
-    "";
   const [error, setError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
   const [resendStatus, setResendStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -36,7 +32,6 @@ function LoginForm() {
       const result = await signIn("credentials", {
         email,
         password,
-        centerId,
         redirect: false,
       });
       if (result?.error) {
@@ -46,7 +41,7 @@ function LoginForm() {
         } else if (code === "RATE_LIMITED") {
           setError("Demasiados intentos. Espera 15 minutos e intenta de nuevo.");
         } else {
-          setError("Email o contraseña incorrectos. Revisa el centro si aplica.");
+          setError("Email o contraseña incorrectos.");
         }
         setLoading(false);
         return;
@@ -65,7 +60,7 @@ function LoginForm() {
       const res = await fetch("/api/auth/resend-verification", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, centerId }),
+        body: JSON.stringify({ email }),
       });
       if (res.ok) {
         setResendStatus("sent");
@@ -99,7 +94,7 @@ function LoginForm() {
           </p>
         )}
 
-        <GoogleSignInButton centerId={centerId} callbackUrl={callbackUrl} />
+        <GoogleSignInButton callbackUrl={callbackUrl} />
 
         <div className="my-[var(--space-5)] flex items-center gap-3">
           <div className="h-px flex-1 bg-[var(--color-border)]" />

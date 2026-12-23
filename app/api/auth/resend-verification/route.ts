@@ -3,15 +3,15 @@ import { auth } from "@/auth";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/application/check-rate-limit";
 import { requestEmailVerification } from "@/lib/application/request-email-verification";
-import { authTokenRepository, loginAttemptRepository, centerRepository, userRepository, prisma } from "@/lib/adapters/db";
+import { authTokenRepository, loginAttemptRepository, userRepository, prisma } from "@/lib/adapters/db";
 import { buildEmailVerificationEmail } from "@/lib/email/auth";
 import { sendEmailSafe } from "@/lib/application/send-email";
-import { getEmailBranding, defaultBranding } from "@/lib/email/branding";
+import { getEmailBranding } from "@/lib/email/branding";
 import { getBaseUrl } from "@/lib/utils/base-url";
+import { getDefaultCenter } from "@/lib/server/default-center";
 
 const publicBodySchema = z.object({
   email: z.string().email("Email inválido"),
-  centerId: z.string().min(1, "Centro requerido"),
 });
 
 /**
@@ -19,8 +19,9 @@ const publicBodySchema = z.object({
  *
  *  1. Autenticado (banner del panel) — usa session.user.{id,email,centerId}.
  *  2. Público (pantalla de "verifica tu email" tras login bloqueado por C6) —
- *     acepta { email, centerId } en el body. Responde 200 siempre para no
- *     filtrar si el email existe; rate-limit por (email, centerId).
+ *     acepta { email } en el body; la cuenta se busca en el centro del
+ *     deployment. Responde 200 siempre para no filtrar si el email existe;
+ *     rate-limit por (email, centerId).
  */
 export async function POST(request: Request) {
   try {
@@ -43,14 +44,8 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      const center =
-        (await centerRepository.findBySlug(parsed.data.centerId)) ??
-        (await centerRepository.findById(parsed.data.centerId));
-      if (!center) {
-        // No revelamos si centro existe; respondemos OK genérico.
-        return NextResponse.json({ success: true }, { status: 200 });
-      }
-      const user = await userRepository.findByEmail(parsed.data.email);
+      const center = await getDefaultCenter();
+      const user = center && (await userRepository.findByEmail(center.id, parsed.data.email));
       if (!user) {
         return NextResponse.json({ success: true }, { status: 200 });
       }
@@ -87,11 +82,8 @@ export async function POST(request: Request) {
 
     const token = await requestEmailVerification(userId, authTokenRepository);
 
-    const center =
-      (await centerRepository.findBySlug(centerId)) ??
-      (await centerRepository.findById(centerId));
     const baseUrl = getBaseUrl();
-    const branding = center ? await getEmailBranding(center.id) : defaultBranding();
+    const branding = await getEmailBranding(centerId);
 
     sendEmailSafe(
       buildEmailVerificationEmail({

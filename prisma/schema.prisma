@@ -50,6 +50,7 @@ model Center {
   createdAt                      DateTime @default(now())
   updatedAt                      DateTime @updatedAt
 
+  users                  User[]
   memberships            UserCenterRole[]
   liveClasses            LiveClass[]
   disciplines            Discipline[]
@@ -77,9 +78,12 @@ model Center {
 }
 
 // ─── Usuarios (sin datos de infra; dominio puro en lib/domain) ──────────────
+// Una cuenta por centro: el mismo email puede existir en varios centros como
+// cuentas independientes (contraseña, perfil y Google propios).
 model User {
   id              String    @id @default(cuid())
-  email           String    @unique
+  centerId        String
+  email           String
   passwordHash    String
   name            String?
   lastName        String?
@@ -92,7 +96,7 @@ model User {
   birthday        DateTime?
   sex             String? // M, F, X, null
   notes           String? // observaciones internas del centro
-  googleId        String?   @unique
+  googleId        String?
   emailVerifiedAt DateTime?
   tokenVersion    Int       @default(0)
   createdAt       DateTime  @default(now())
@@ -112,6 +116,11 @@ model User {
   waitlistEntries         WaitlistEntry[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
+
+  center Center @relation(fields: [centerId], references: [id], onDelete: Restrict)
+
+  @@unique([centerId, email])
+  @@unique([centerId, googleId])
 }
 
 // ─── Disciplinas (prácticas: Yoga, Pilates, TRX…) ─────────────────────────

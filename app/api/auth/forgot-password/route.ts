@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { forgotPasswordSchema } from "@/lib/dto/auth-token-dto";
 import { requestPasswordReset } from "@/lib/application/request-password-reset";
 import { checkRateLimit } from "@/lib/application/check-rate-limit";
-import { authTokenRepository, loginAttemptRepository, userRepository, centerRepository } from "@/lib/adapters/db";
+import { authTokenRepository, loginAttemptRepository, userRepository } from "@/lib/adapters/db";
 import { buildForgotPasswordEmail } from "@/lib/email/auth";
 import { sendEmailSafe } from "@/lib/application/send-email";
-import { getEmailBranding, defaultBranding } from "@/lib/email/branding";
+import { getEmailBranding } from "@/lib/email/branding";
 import { getBaseUrl } from "@/lib/utils/base-url";
 import { getClientIp } from "@/lib/utils/client-ip";
+import { getDefaultCenter } from "@/lib/server/default-center";
+
+const ok = () =>
+  NextResponse.json({ success: true, message: "Si el email existe, recibirás un enlace" }, { status: 200 });
 
 export async function POST(request: Request) {
   try {
@@ -19,7 +23,13 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const { email, centerId } = parsed.data;
+    const { email } = parsed.data;
+    // Una cuenta por centro: se recupera la cuenta del centro del deployment.
+    const center = await getDefaultCenter();
+    if (!center) {
+      return ok();
+    }
+    const centerId = center.id;
     const ip = getClientIp(request) ?? "unknown";
 
     const rateLimit = await checkRateLimit({
@@ -44,11 +54,8 @@ export async function POST(request: Request) {
 
     if (result.token) {
       const baseUrl = getBaseUrl();
-      const center =
-        (await centerRepository.findBySlug(centerId)) ??
-        (await centerRepository.findById(centerId));
       const user = result.userId ? await userRepository.findById(result.userId) : null;
-      const branding = center ? await getEmailBranding(center.id) : defaultBranding();
+      const branding = await getEmailBranding(centerId);
 
       sendEmailSafe(
         buildForgotPasswordEmail({
@@ -60,10 +67,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(
-      { success: true, message: "Si el email existe, recibirás un enlace" },
-      { status: 200 }
-    );
+    return ok();
   } catch (err) {
     console.error("[forgot-password]", err);
     return NextResponse.json(

@@ -18,7 +18,7 @@ export async function requestPasswordReset(
   centerId: string,
   deps: RequestPasswordResetDeps,
 ): Promise<RequestPasswordResetResult> {
-  const user = await deps.userRepo.findByEmail(email);
+  const user = await deps.userRepo.findByEmail(centerId, email);
   if (!user) return { success: true }; // Don't reveal if email exists
 
   const token = generateSecureToken();
