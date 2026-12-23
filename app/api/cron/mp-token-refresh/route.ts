@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const centerId = await getCronCenterId("mp-token-refresh");
-  if (!centerId) return NextResponse.json({ ok: true, skipped: "no-center" });
+  if (!centerId) return NextResponse.json({ error: "no-center" }, { status: 500 });
 
   const result = await refreshExpiringMpTokens(new Date(), centerId);
   return NextResponse.json({ ok: true, ...result });

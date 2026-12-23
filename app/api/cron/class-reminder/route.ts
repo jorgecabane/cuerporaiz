@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const centerId = await getCronCenterId("class-reminder");
-  if (!centerId) return NextResponse.json({ ok: true, skipped: "no-center" });
+  if (!centerId) return NextResponse.json({ error: "no-center" }, { status: 500 });
 
   const now = new Date();
   const from = new Date(now.getTime() + 60 * 60 * 1000); // +1h
@@ -59,7 +59,6 @@ export async function GET(request: Request) {
           durationMinutes: true,
           isOnline: true,
           meetingUrl: true,
-          centerId: true,
         },
       },
     },
@@ -82,7 +81,7 @@ export async function GET(request: Request) {
       continue;
     }
 
-    const canSend = await shouldSendEmail(r.userId, r.liveClass.centerId, "classReminder");
+    const canSend = await shouldSendEmail(r.userId, centerId, "classReminder");
     if (!canSend) {
       skippedByPref++;
       continue;

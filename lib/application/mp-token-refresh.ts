@@ -18,7 +18,7 @@ export async function refreshExpiringMpTokens(now: Date, centerId: string): Prom
   }
 
   // Sin enabled: un centro con MP apagado igual mantiene vivo su token para cuando lo vuelva a prender.
-  const configs = await prisma.centerMercadoPagoConfig.findMany({
+  const config = await prisma.centerMercadoPagoConfig.findFirst({
     where: {
       centerId,
       refreshToken: { not: null },
@@ -26,43 +26,41 @@ export async function refreshExpiringMpTokens(now: Date, centerId: string): Prom
     },
     select: { refreshToken: true },
   });
+  if (!config?.refreshToken) return { refreshed: 0, failed: 0 };
+  const { refreshToken } = config;
 
-  let refreshed = 0;
-  for (const { refreshToken } of configs) {
-    try {
-      const res = await fetch("https://api.mercadopago.com/oauth/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          client_id: clientId,
-          client_secret: clientSecret,
-          grant_type: "refresh_token",
-          refresh_token: refreshToken,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.access_token) {
-        throw Object.assign(new Error(data.message ?? data.error ?? "sin access_token"), { status: res.status });
-      }
-
-      await prisma.centerMercadoPagoConfig.update({
-        where: { centerId },
-        data: {
-          accessToken: data.access_token,
-          refreshToken: data.refresh_token ?? refreshToken,
-          tokenExpiresAt: data.expires_in ? new Date(now.getTime() + data.expires_in * 1000) : null,
-        },
-      });
-      refreshed++;
-    } catch (err) {
-      const e = err as Error & { status?: number };
-      await sendSecurityAlert({
-        kind: "mp_token_refresh_failed",
-        severity: "HIGH",
-        metadata: { centerId, status: e.status ?? null, message: e.message },
-      });
+  try {
+    const res = await fetch("https://api.mercadopago.com/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token) {
+      throw Object.assign(new Error(data.message ?? data.error ?? "sin access_token"), { status: res.status });
     }
-  }
 
-  return { refreshed, failed: configs.length - refreshed };
+    await prisma.centerMercadoPagoConfig.update({
+      where: { centerId },
+      data: {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token ?? refreshToken,
+        tokenExpiresAt: data.expires_in ? new Date(now.getTime() + data.expires_in * 1000) : null,
+      },
+    });
+    return { refreshed: 1, failed: 0 };
+  } catch (err) {
+    const e = err as Error & { status?: number };
+    await sendSecurityAlert({
+      kind: "mp_token_refresh_failed",
+      severity: "HIGH",
+      metadata: { centerId, status: e.status ?? null, message: e.message },
+    });
+    return { refreshed: 0, failed: 1 };
+  }
 }

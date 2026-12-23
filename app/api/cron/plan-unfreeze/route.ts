@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const centerId = await getCronCenterId("plan-unfreeze");
-  if (!centerId) return NextResponse.json({ ok: true, skipped: "no-center" });
+  if (!centerId) return NextResponse.json({ error: "no-center" }, { status: 500 });
 
   const now = new Date();
   const due = await prisma.userPlan.findMany({

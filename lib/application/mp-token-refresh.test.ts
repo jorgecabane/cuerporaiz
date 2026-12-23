@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("@/lib/adapters/db/prisma", () => ({
   prisma: {
     centerMercadoPagoConfig: {
-      findMany: vi.fn(),
+      findFirst: vi.fn(),
       update: vi.fn(),
     },
   },
@@ -16,7 +16,7 @@ import { refreshExpiringMpTokens } from "./mp-token-refresh";
 
 const DAY = 86_400_000;
 const now = new Date("2026-11-03T12:00:00Z");
-const findMany = vi.mocked(prisma.centerMercadoPagoConfig.findMany);
+const findFirst = vi.mocked(prisma.centerMercadoPagoConfig.findFirst);
 const update = vi.mocked(prisma.centerMercadoPagoConfig.update);
 
 function mockFetch(status: number, body: unknown) {
@@ -33,12 +33,12 @@ beforeEach(() => {
 
 describe("refreshExpiringMpTokens", () => {
   it("solo busca tokens del centro del deployment que vencen dentro de 30 días", async () => {
-    findMany.mockResolvedValue([] as never);
+    findFirst.mockResolvedValue(null);
     mockFetch(200, {});
 
-    await refreshExpiringMpTokens(now, "c1");
+    expect(await refreshExpiringMpTokens(now, "c1")).toEqual({ refreshed: 0, failed: 0 });
 
-    expect(findMany).toHaveBeenCalledWith(
+    expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           centerId: "c1",
@@ -50,7 +50,7 @@ describe("refreshExpiringMpTokens", () => {
   });
 
   it("renueva y guarda el token nuevo con su vencimiento", async () => {
-    findMany.mockResolvedValue([{ centerId: "c1", refreshToken: "old-rt" }] as never);
+    findFirst.mockResolvedValue({ centerId: "c1", refreshToken: "old-rt" } as never);
     const fetchMock = mockFetch(200, { access_token: "new-at", refresh_token: "new-rt", expires_in: 180 * 86_400 });
 
     const result = await refreshExpiringMpTokens(now, "c1");
@@ -68,7 +68,7 @@ describe("refreshExpiringMpTokens", () => {
   });
 
   it("si MP rechaza, no toca la base y manda alerta", async () => {
-    findMany.mockResolvedValue([{ centerId: "c1", refreshToken: "old-rt" }] as never);
+    findFirst.mockResolvedValue({ centerId: "c1", refreshToken: "old-rt" } as never);
     mockFetch(400, { message: "invalid_grant" });
 
     const result = await refreshExpiringMpTokens(now, "c1");
@@ -81,7 +81,7 @@ describe("refreshExpiringMpTokens", () => {
   });
 
   it("si fetch revienta, alerta y no toca la base", async () => {
-    findMany.mockResolvedValue([{ centerId: "c1", refreshToken: "rt1" }] as never);
+    findFirst.mockResolvedValue({ centerId: "c1", refreshToken: "rt1" } as never);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new Error("ECONNRESET")));
 
     const result = await refreshExpiringMpTokens(now, "c1");
@@ -94,7 +94,7 @@ describe("refreshExpiringMpTokens", () => {
   });
 
   it("sin expires_in guarda vencimiento null (no Invalid Date)", async () => {
-    findMany.mockResolvedValue([{ centerId: "c1", refreshToken: "rt" }] as never);
+    findFirst.mockResolvedValue({ centerId: "c1", refreshToken: "rt" } as never);
     mockFetch(200, { access_token: "at", refresh_token: "rt2" });
 
     await refreshExpiringMpTokens(now, "c1");
@@ -106,7 +106,7 @@ describe("refreshExpiringMpTokens", () => {
 
   it("sin credenciales de la app no llama a MP ni alerta por centro", async () => {
     delete process.env.MP_APP_ID;
-    findMany.mockResolvedValue([{ centerId: "c1", refreshToken: "rt" }] as never);
+    findFirst.mockResolvedValue({ centerId: "c1", refreshToken: "rt" } as never);
     const fetchMock = mockFetch(200, {});
 
     await refreshExpiringMpTokens(now, "c1");
